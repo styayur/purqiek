@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Autumn events — Example Org</title>
+    <link rel="alternate" type="text/calendar" href="/feeds/alternate.ics" title="Alternate feed" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Event",
+        "@id": "https://events.example.com/autumn-kickoff",
+        "name": "Autumn Kickoff",
+        "startDate": "2026-09-12T18:30:00-04:00",
+        "endDate": "2026-09-12T20:00:00-04:00",
+        "eventStatus": "https://schema.org/EventScheduled"
+      }
+    </script>
+  </head>
+  <body>
+    <h1>Autumn events</h1>
+    <p>
+      <a href="/fixtures/ics/site-feed.ics">Download calendar</a> ·
+      <a href="/fixtures/ics/site-feed.ics?token=SECRET123">Export with token</a> ·
+      <a href="webcal://calendar.example.com/team.ics">Subscribe</a> ·
+      <a href="javascript:alert(1)">Not a calendar</a>
+    </p>
+    <div itemscope itemtype="https://schema.org/Event">
+      <span itemprop="name">Microdata Night</span>
+      <meta itemprop="identifier" content="micro-42" />
+      <time itemprop="startDate" datetime="2026-10-02T19:00">October 2</time>
+    </div>
+    <div class="h-event">
+      <span class="p-name">h-event Brunch</span>
+      <time class="dt-start" datetime="2026-11-08T11:00:00Z">November 8</time>
+      <data class="u-uid" value="https://example.com/events/brunch-1">permalink</data>
+    </div>
+    <pre id="embedded-calendar">
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example//Embedded//EN
+BEGIN:VEVENT
+UID:embedded-utc-1
+DTSTART:20261108T110000Z
+SUMMARY:Embedded UTC meetup
+END:VEVENT
+BEGIN:VEVENT
+UID:embedded-all-day-1
+DTSTART;VALUE=DATE:20261224
+SUMMARY:Embedded all-day
+END:VEVENT
+END:VCALENDAR
+    </pre>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Purqiek collection</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="panel">
+      <header>
+        <h1>Purqiek</h1>
+        <span id="version" class="meta"></span>
+        <span class="spacer"></span>
+        <button id="scan" class="primary small">Scan current page</button>
+        <button id="clear" class="small danger">Clear collection</button>
+      </header>
+      <nav class="tabs" role="tablist" aria-label="Collection views">
+        <button role="tab" id="tab-resources" aria-selected="true" aria-controls="view">Resources</button>
+        <button role="tab" id="tab-events" aria-selected="false" aria-controls="view">Events</button>
+        <button role="tab" id="tab-exports" aria-selected="false" aria-controls="view">Exports</button>
+      </nav>
+      <main id="view" class="content" role="tabpanel" aria-live="polite"></main>
+    </div>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

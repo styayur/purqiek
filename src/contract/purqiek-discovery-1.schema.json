@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://styayur.github.io/zakruor/schemas/purqiek-discovery-1.schema.json",
+  "title": "Purqiek Discovery Bundle v1",
+  "description": "A local-first interchange container produced by Purqiek and consumed by Zakruor. Consumers MUST ignore unknown fields but record them; producers MUST NOT rely on consumers understanding them.",
+  "type": "object",
+  "required": ["schema", "generator", "resources", "eventCandidates", "evidence", "coverage", "originals"],
+  "additionalProperties": true,
+  "properties": {
+    "schema": { "const": "purqiek-discovery/1" },
+    "generator": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": true,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" }
+      }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "resources": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/resource" } },
+    "eventCandidates": { "type": "array", "maxItems": 10000, "items": { "$ref": "#/$defs/eventCandidate" } },
+    "evidence": { "type": "array", "maxItems": 10000, "items": { "$ref": "#/$defs/evidence" } },
+    "coverage": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/coverage" } },
+    "originals": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/original" } },
+    "warnings": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/warning" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z]+_[0-9a-f]{8,64}$" },
+    "resource": {
+      "type": "object",
+      "required": ["id", "resourceType", "pageUrl", "detectionMethod", "contentAccess", "coverageId"],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "resourceType": { "enum": ["calendar-file", "calendar-feed", "embedded-calendar", "structured-event-collection"] },
+        "detectionMethod": { "enum": ["link", "alternate-link", "webcal-link", "embedded-ical", "json-ld", "microdata", "microformats"] },
+        "title": { "type": "string", "maxLength": 500 },
+        "sourceUrl": { "type": "string", "maxLength": 4000 },
+        "sourceKind": { "enum": ["url", "inline", "page"] },
+        "pageUrl": { "type": "string", "maxLength": 4000 },
+        "contentAccess": { "enum": ["not-read", "awaiting-permission", "read", "parsed", "inaccessible", "error"] },
+        "sensitiveUrl": { "type": "boolean" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "size": { "type": "integer", "minimum": 0 },
+        "coverageId": { "$ref": "#/$defs/id" },
+        "diagnosticCodes": { "type": "array", "maxItems": 100, "items": { "type": "string", "maxLength": 64 } },
+        "warnings": { "type": "array", "maxItems": 100, "items": { "type": "string", "maxLength": 500 } }
+      }
+    },
+    "timeValue": {
+      "type": "object",
+      "required": ["kind", "value"],
+      "additionalProperties": true,
+      "properties": {
+        "kind": { "enum": ["date", "date-time", "unknown"] },
+        "value": { "type": "string", "maxLength": 64 },
+        "timezone": { "type": "string", "maxLength": 128 },
+        "offset": { "type": "string", "maxLength": 16 }
+      }
+    },
+    "eventCandidate": {
+      "type": "object",
+      "required": ["id", "resourceId", "timeSemantics", "evidenceId", "detector", "status", "warnings"],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "resourceId": { "$ref": "#/$defs/id" },
+        "uid": { "type": "string", "maxLength": 500 },
+        "recurrenceId": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 1000 },
+        "start": { "$ref": "#/$defs/timeValue" },
+        "end": { "$ref": "#/$defs/timeValue" },
+        "timeSemantics": { "enum": ["date", "floating", "zoned", "utc", "offset", "unknown"] },
+        "evidenceId": { "$ref": "#/$defs/id" },
+        "detector": {
+          "type": "object",
+          "required": ["name", "version"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "maxLength": 64 },
+            "version": { "type": "string", "maxLength": 32 }
+          }
+        },
+        "status": { "enum": ["confirmed", "incomplete", "ambiguous", "cancelled", "postponed", "rescheduled", "unknown"] },
+        "warnings": { "type": "array", "maxItems": 100, "items": { "type": "string", "maxLength": 500 } },
+        "fields": { "type": "object", "additionalProperties": true }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["id", "resourceId", "sourceKind", "pageUrl"],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "resourceId": { "$ref": "#/$defs/id" },
+        "candidateId": { "$ref": "#/$defs/id" },
+        "sourceKind": { "enum": ["json-ld", "microdata", "microformats", "link", "embedded-ical", "dom"] },
+        "pageUrl": { "type": "string", "maxLength": 4000 },
+        "jsonPath": { "type": "string", "maxLength": 500 },
+        "selector": { "type": "string", "maxLength": 500 },
+        "textSnippet": { "type": "string", "maxLength": 300 }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": ["id", "resourceId", "scope", "basis"],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "resourceId": { "$ref": "#/$defs/id" },
+        "scope": { "enum": ["complete", "partial", "viewport-only", "date-window", "unknown"] },
+        "basis": { "type": "string", "maxLength": 500 },
+        "dateWindow": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "start": { "type": "string", "maxLength": 64 },
+            "end": { "type": "string", "maxLength": 64 }
+          }
+        }
+      }
+    },
+    "original": {
+      "type": "object",
+      "required": ["id", "resourceId", "contentType", "sha256", "encoding", "data", "size"],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "resourceId": { "$ref": "#/$defs/id" },
+        "contentType": { "const": "text/calendar" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "encoding": { "const": "base64" },
+        "data": { "type": "string", "maxLength": 8000000 },
+        "size": { "type": "integer", "minimum": 0, "maximum": 6000000 }
+      }
+    },
+    "warning": {
+      "type": "object",
+      "required": ["code", "message"],
+      "additionalProperties": true,
+      "properties": {
+        "code": { "type": "string", "maxLength": 64 },
+        "message": { "type": "string", "maxLength": 500 },
+        "resourceId": { "$ref": "#/$defs/id" }
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-11T16:15:06.272Z",
+  "version": "0.1.0",
+  "artifacts": [
+    {
+      "file": "purqiek-extension-v0.1.0.zip",
+      "bytes": 31538,
+      "sha256": "bb7ea175271cfabb1693946c247cbb92e749b93ba28ef9cc6b1d59c8b78f086d"
+    },
+    {
+      "file": "purqiek-website-v0.1.0.zip",
+      "bytes": 7757,
+      "sha256": "b90e5e2f4ffe838353a927de6f266f2c8626a810ce71b3690f697d364589c9f5"
+    }
+  ],
+  "extensionEntries": [
+    "assets/icon-128.png",
+    "assets/icon-16.png",
+    "assets/icon-32.png",
+    "assets/icon-48.png",
+    "background.js",
+    "content/inject.js",
+    "manifest.json",
+    "popup.css",
+    "popup.html",
+    "popup.js",
+    "sidepanel.html",
+    "sidepanel.js"
+  ],
+  "websiteEntries": [
+    "assets/icon-128.png",
+    "assets/icon-16.png",
+    "assets/icon-48.png",
+    "index.html",
+    "privacy.html",
+    "styles.css"
+  ],
+  "checks": [
+    {
+      "name": "extension-contents",
+      "status": "PASS",
+      "detail": "12 entries"
+    },
+    {
+      "name": "website-contents",
+      "status": "PASS",
+      "detail": "6 entries"
+    }
+  ],
+  "verdict": "PASS"
+}

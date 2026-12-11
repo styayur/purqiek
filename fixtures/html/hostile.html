@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hostile markup</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Event",
+        "@id": "javascript:alert(1)",
+        "name": "<img src=x onerror=alert(1)>",
+        "startDate": "not-a-date"
+      }
+    </script>
+  </head>
+  <body>
+    <h1>Hostile markup</h1>
+    <a href="https://user:pass@calendar.example.com/hostile.ics">Credential URL</a>
+    <a href="data:text/calendar,BEGIN:VCALENDAR">Data URL</a>
+    <a href="//protocol-relative.example.com/feed.ics">Protocol relative</a>
+    <a href="/feeds/secret.ics?api_key=abc123&sig=deadbeef">Keyed URL</a>
+    <pre>
+BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:hostile-1
+DTSTART:20270101T000000
+SUMMARY:Ünïcode ☕ event
+END:VEVENT
+END:VCALENDAR
+    </pre>
+  </body>
+</html>

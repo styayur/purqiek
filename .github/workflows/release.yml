@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: styayur/zakruor
+          path: .zakruor
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tag matches source version
+        run: node tools/check-version.mjs --tag "$GITHUB_REF_NAME"
+      - name: Schema contract
+        run: node tools/check-schema-copy.mjs --require-reference
+        env:
+          ZAKRUOR_SCHEMA: ${{ github.workspace }}/.zakruor/schemas/purqiek-discovery-1.schema.json
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run package:release
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/build.mjs --e2e
+      - run: npm run e2e
+      - run: npm run license-audit
+      - run: npm run secret-scan
+      - name: Create or update release with assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release/*.zip release/SHA256SUMS.txt --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              release/purqiek-extension-v0.1.0.zip \
+              release/purqiek-website-v0.1.0.zip \
+              release/SHA256SUMS.txt \
+              --verify-tag \
+              --title "Purqiek 0.1.0 — Genesis" \
+              --notes-file docs/release-notes-0.1.0.md
+          fi

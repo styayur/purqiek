@@ -1,0 +1,140 @@
+{
+  "generatedAt": "2026-12-11T16:15:28.019Z",
+  "manifest": {
+    "manifest_version": 3,
+    "name": "Purqiek — local calendar discovery",
+    "short_name": "Purqiek",
+    "version": "0.1.0",
+    "description": "Discover calendar links and events on the current page, collect them locally, and export a reviewed discovery bundle. No accounts, no background scanning.",
+    "minimum_chrome_version": "120",
+    "action": {
+      "default_title": "Purqiek — scan this page",
+      "default_popup": "popup.html",
+      "default_icon": {
+        "16": "assets/icon-16.png",
+        "32": "assets/icon-32.png",
+        "48": "assets/icon-48.png",
+        "128": "assets/icon-128.png"
+      }
+    },
+    "icons": {
+      "16": "assets/icon-16.png",
+      "32": "assets/icon-32.png",
+      "48": "assets/icon-48.png",
+      "128": "assets/icon-128.png"
+    },
+    "background": {
+      "service_worker": "background.js",
+      "type": "module"
+    },
+    "side_panel": {
+      "default_path": "sidepanel.html"
+    },
+    "permissions": [
+      "activeTab",
+      "scripting",
+      "storage",
+      "sidePanel"
+    ],
+    "commands": {
+      "_execute_action": {
+        "suggested_key": {
+          "default": "Ctrl+Shift+Y"
+        },
+        "description": "Open Purqiek for the current page"
+      }
+    },
+    "host_permissions": [],
+    "content_security_policy": {
+      "extension_pages": "script-src 'self'; object-src 'self'"
+    }
+  },
+  "checks": [
+    {
+      "name": "manifest-version-matches-version.ts",
+      "status": "PASS",
+      "detail": "manifest 0.1.0 vs source 0.1.0"
+    },
+    {
+      "name": "manifest-v3",
+      "status": "PASS",
+      "detail": "3"
+    },
+    {
+      "name": "minimal-permissions",
+      "status": "PASS",
+      "detail": "activeTab,scripting,storage,sidePanel"
+    },
+    {
+      "name": "no-host-permissions",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "name": "no-content-scripts",
+      "status": "PASS",
+      "detail": "undefined"
+    },
+    {
+      "name": "no-web-accessible-resources",
+      "status": "PASS",
+      "detail": "undefined"
+    },
+    {
+      "name": "no-externally-connectable",
+      "status": "PASS",
+      "detail": "undefined"
+    },
+    {
+      "name": "csp-no-remote-script",
+      "status": "PASS",
+      "detail": "script-src 'self'; object-src 'self'"
+    },
+    {
+      "name": "csp-no-unsafe-eval",
+      "status": "PASS",
+      "detail": "script-src 'self'; object-src 'self'"
+    },
+    {
+      "name": "csp-self-only-scripts",
+      "status": "PASS",
+      "detail": "script-src 'self'; object-src 'self'"
+    },
+    {
+      "name": "background-module-worker",
+      "status": "PASS",
+      "detail": "{\"service_worker\":\"background.js\",\"type\":\"module\"}"
+    },
+    {
+      "name": "icon-16-exists",
+      "status": "PASS",
+      "detail": "assets/icon-16.png"
+    },
+    {
+      "name": "icon-32-exists",
+      "status": "PASS",
+      "detail": "assets/icon-32.png"
+    },
+    {
+      "name": "icon-48-exists",
+      "status": "PASS",
+      "detail": "assets/icon-48.png"
+    },
+    {
+      "name": "icon-128-exists",
+      "status": "PASS",
+      "detail": "assets/icon-128.png"
+    },
+    {
+      "name": "action-popup",
+      "status": "PASS",
+      "detail": "popup.html"
+    },
+    {
+      "name": "side-panel",
+      "status": "PASS",
+      "detail": "sidepanel.html"
+    }
+  ],
+  "verdict": "PASS"
+}

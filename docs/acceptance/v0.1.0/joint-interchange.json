@@ -1,0 +1,198 @@
+{
+  "generatedAt": "2026-12-11T16:15:35.924Z",
+  "verdict": "PASS",
+  "evidenceSource": "Real Purqiek export produced by the Chromium E2E scan/export path; not hand-written JSON.",
+  "purqiek": {
+    "version": "0.1.0",
+    "bundle": {
+      "file": "joint/purqiek-bundle.json",
+      "sha256": "052c66db7ee2d0fe9501e99866b8a15a7dc6c5048328264b75540fb40d15adaa",
+      "bytes": 12612,
+      "resources": 7,
+      "eventCandidates": 10
+    },
+    "eventsIcs": {
+      "file": "test-results/joint/purqiek-events.ics",
+      "sha256": "37ad42c4b44448c77bf916b8218cae6f3994fa99420d645435a477ac1191ef3d",
+      "events": 8
+    },
+    "feeds": {
+      "file": "joint/purqiek-feeds.txt",
+      "sha256": "ab66ee0facd16609246558f5399fe96843d29bf7f74eb382bafe4f53c9b262c7"
+    }
+  },
+  "zakruor": {
+    "version": "0.1.0",
+    "importedWith": "zakruor import-discovery --allow-lossy --to-ics",
+    "importStatus": "LOSSY",
+    "explicitAllowLossy": true,
+    "blockedWithoutOverride": {
+      "exitCode": 3,
+      "icsWritten": false,
+      "message": "ICS not written: import reports LOSSY. Pass --allow-lossy to write with declared exclusions."
+    },
+    "included": 8,
+    "excluded": [
+      {
+        "id": "evt_09ba3f49",
+        "code": "MISSING_START",
+        "reason": "Candidate has no start time."
+      },
+      {
+        "id": "evt_94ad41da",
+        "code": "MISSING_START",
+        "reason": "Candidate has no start time."
+      }
+    ],
+    "generatedIcs": {
+      "file": "test-results/joint/zakruor-from-purqiek.ics",
+      "sha256": "c8fa0fdaf40b91bf26e8a882418644f9c88f548eab42f67f6605d78ed4f7d5e0",
+      "events": 8
+    },
+    "diagnostics": [
+      "BUNDLE_SENSITIVE_URL",
+      "BUNDLE_UNREAD_RESOURCES",
+      "BUNDLE_CANDIDATE_EXCLUDED"
+    ],
+    "counts": {
+      "resources": 7,
+      "eventCandidates": 10,
+      "evidence": 10,
+      "coverage": 7,
+      "originals": 2
+    }
+  },
+  "independentParser": {
+    "name": "python-icalendar",
+    "version": "7.3.3",
+    "script": "zakruor/tools/joint_crosscheck.py",
+    "checks": [
+      {
+        "name": "original-sha-res_3c344ffe",
+        "status": "PASS",
+        "detail": "614d17826ea0c1b2bfa1d4575b924389aff2303b582fbe0cbf1c44215fdbdacf / 614d17826ea0c1b2bfa1d4575b924389aff2303b582fbe0cbf1c44215fdbdacf"
+      },
+      {
+        "name": "original-matches-fixture-res_3c344ffe",
+        "status": "PASS",
+        "detail": "625 bytes vs 625 bytes"
+      },
+      {
+        "name": "original-sha-res_cf8cec83",
+        "status": "PASS",
+        "detail": "484e6e22e9100574c1f2126011f5f0270a67d866a779eeb52cb52ad71ab8453f / 484e6e22e9100574c1f2126011f5f0270a67d866a779eeb52cb52ad71ab8453f"
+      },
+      {
+        "name": "original-present",
+        "status": "PASS",
+        "detail": "2 original(s)"
+      },
+      {
+        "name": "no-sensitive-token-leak",
+        "status": "PASS",
+        "detail": "none"
+      },
+      {
+        "name": "sensitive-url-redacted",
+        "status": "PASS",
+        "detail": "token=redacted present"
+      },
+      {
+        "name": "cross-origin-not-fetched",
+        "status": "PASS",
+        "detail": "remote resource remains unread"
+      },
+      {
+        "name": "event-count",
+        "status": "PASS",
+        "detail": "8 / 8"
+      },
+      {
+        "name": "uid-set-equal",
+        "status": "PASS",
+        "detail": "equal"
+      },
+      {
+        "name": "start-kinds-equal",
+        "status": "PASS",
+        "detail": "each start matches"
+      },
+      {
+        "name": "status-equal",
+        "status": "PASS",
+        "detail": "each status matches"
+      },
+      {
+        "name": "cancelled-preserved",
+        "status": "PASS",
+        "detail": "{'start': ('instant', '2026-09-22T12:00:00+00:00'), 'status': 'CANCELLED'}"
+      },
+      {
+        "name": "ambiguous-zone-not-invented",
+        "status": "PASS",
+        "detail": "{'start': ('zoned-wall', 'Custom/Office', '2026-09-23T09:00:00'), 'status': None}"
+      },
+      {
+        "name": "candidate-count",
+        "status": "PASS",
+        "detail": "10"
+      },
+      {
+        "name": "included-plus-excluded",
+        "status": "PASS",
+        "detail": "8+2"
+      },
+      {
+        "name": "exclusion-reasons",
+        "status": "PASS",
+        "detail": "[{\"id\": \"evt_09ba3f49\", \"code\": \"MISSING_START\", \"reason\": \"Candidate has no start time.\"}, {\"id\": \"evt_94ad41da\", \"code\": \"MISSING_START\", \"reason\": \"Candidate has no start time.\"}]"
+      },
+      {
+        "name": "unread-resources-reported",
+        "status": "PASS",
+        "detail": "BUNDLE_UNREAD_RESOURCES"
+      },
+      {
+        "name": "sensitive-url-warning",
+        "status": "PASS",
+        "detail": "BUNDLE_SENSITIVE_URL"
+      }
+    ],
+    "verdict": "PASS"
+  },
+  "coverage": {
+    "icsImport": "PASS",
+    "jsonLdDetected": "PASS",
+    "duplicates": "PASS (Purqiek merge tests plus Zakruor DUPLICATE_UID block; no wrongful merge observed)",
+    "incompleteResources": "PASS (2 unread resources, BUNDLE_UNREAD_RESOURCES, PRESERVED)",
+    "ambiguousTimezone": "PASS (Custom/Office kept as TZID; parser yields naive wall time, no UTC invented)",
+    "cancelledEvent": "PASS (STATUS:CANCELLED preserved in both ICS outputs)",
+    "unsupportedSchemaVersion": "PASS (exit 3, no ICS, BUNDLE_SCHEMA_UNSUPPORTED)",
+    "corruptBundle": "PASS (exit 3, no ICS, BUNDLE_INVALID_JSON)",
+    "sensitiveLeakage": "PASS (0 findings for SECRET123; token stored as token=redacted)"
+  },
+  "negativeCases": [
+    {
+      "case": "unsupported-schema-version",
+      "exitCode": 3,
+      "icsWritten": false,
+      "diagnostic": "BUNDLE_SCHEMA_UNSUPPORTED"
+    },
+    {
+      "case": "corrupt-bundle",
+      "exitCode": 3,
+      "icsWritten": false,
+      "diagnostic": "BUNDLE_INVALID_JSON"
+    },
+    {
+      "case": "duplicate-uid",
+      "exitCode": 3,
+      "icsWritten": false,
+      "diagnostic": "BUNDLE_DUPLICATE_UID"
+    }
+  ],
+  "limitations": [
+    "Zakruor reported LOSSY because two candidates lack start times; ICS was written only with --allow-lossy and both exclusions are listed with reasons.",
+    "The ambiguous TZID is preserved as-is; no VTIMEZONE definition was invented."
+  ]
+}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Incomplete events</title>
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@type": "Event", "name": "No time event" }
+    </script>
+  </head>
+  <body>
+    <h1>Incomplete events</h1>
+    <div itemscope itemtype="https://schema.org/Event">
+      <span itemprop="name">Undated microdata</span>
+    </div>
+    <div class="h-event">
+      <span class="p-name">Vague h-event</span>
+      <span class="dt-start">next Thursday</span>
+    </div>
+    <pre>
+BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:missing-start-1
+SUMMARY:No DTSTART here
+END:VEVENT
+END:VCALENDAR
+    </pre>
+    <p>
+      <a type="text/calendar" href="/feeds/typed-calendar">Typed calendar without extension</a>
+      <a href="/notes.pdf">Notes, not a calendar</a>
+    </p>
+  </body>
+</html>

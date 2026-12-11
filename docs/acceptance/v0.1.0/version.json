@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-12-11T16:15:05.342Z",
+  "version": "0.1.0",
+  "codename": "Genesis",
+  "tag": null,
+  "checks": [
+    {
+      "name": "package-vs-source",
+      "ok": true,
+      "detail": "0.1.0 / 0.1.0"
+    },
+    {
+      "name": "manifest-vs-source",
+      "ok": true,
+      "detail": "0.1.0 / 0.1.0"
+    },
+    {
+      "name": "site-vs-source",
+      "ok": true,
+      "detail": "0.1.0 / 0.1.0"
+    },
+    {
+      "name": "codename",
+      "ok": true,
+      "detail": "Genesis"
+    }
+  ],
+  "verdict": "PASS"
+}

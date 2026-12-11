@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-12-11T16:15:28.176Z",
+  "sha256": "69ff354e6d2b791a01ca35b6380d743481393eaebaaaabadb052d7e6b07a1bf5",
+  "recordedSha256": "69ff354e6d2b791a01ca35b6380d743481393eaebaaaabadb052d7e6b07a1bf5",
+  "reference": "E:\\GitHub\\Zakruor\\schemas\\purqiek-discovery-1.schema.json",
+  "referencePresent": true,
+  "checks": [
+    {
+      "name": "recorded-sha-matches-copy",
+      "status": "PASS",
+      "detail": "69ff354e6d2b791a01ca35b6380d743481393eaebaaaabadb052d7e6b07a1bf5 vs 69ff354e6d2b791a01ca35b6380d743481393eaebaaaabadb052d7e6b07a1bf5"
+    },
+    {
+      "name": "byte-identical-to-zakruor",
+      "status": "PASS",
+      "detail": "E:\\GitHub\\Zakruor\\schemas\\purqiek-discovery-1.schema.json"
+    }
+  ],
+  "verdict": "PASS"
+}

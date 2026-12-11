@@ -1,0 +1,2 @@
+[error] BUNDLE_INVALID_JSON: Bundle is not valid JSON: Unexpected end of JSON input
+no ICS was written

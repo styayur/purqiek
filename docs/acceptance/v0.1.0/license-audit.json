@@ -1,0 +1,31 @@
+{
+  "generatedAt": "2026-12-11T16:15:28.234Z",
+  "packagesScanned": 152,
+  "allowedLicenses": [
+    "0BSD",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "Python-2.0",
+    "Unlicense"
+  ],
+  "licenseCounts": {
+    "MIT": 122,
+    "MIT-0": 2,
+    "Apache-2.0": 7,
+    "BSD-2-Clause": 2,
+    "BSD-3-Clause": 3,
+    "MPL-2.0": 12,
+    "BlueOak-1.0.0": 1,
+    "CC0-1.0": 1,
+    "ISC": 2
+  },
+  "disallowed": [],
+  "verdict": "PASS"
+}

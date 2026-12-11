@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-version="0.1.0">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Purqiek — privacy</title>
+    <meta name="description" content="Purqiek privacy policy: local-only collection, no accounts, no telemetry, no remote code." />
+    <link rel="icon" href="assets/icon-128.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href="index.html">
+          <img src="assets/icon-48.png" alt="" width="32" height="32" />
+          <span>Purqiek</span>
+        </a>
+        <nav aria-label="Primary">
+          <a href="index.html">Home</a>
+          <a href="index.html#install">Install</a>
+          <a href="https://github.com/styayur/purqiek">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap prose">
+      <h1>Privacy</h1>
+      <p class="eyebrow">Applies to Purqiek 0.1.0 and this website.</p>
+
+      <h2>What Purqiek collects</h2>
+      <p>
+        Purqiek reads the active tab only when you invoke it (toolbar icon or the suggested keyboard shortcut).
+        It extracts calendar links, embedded <code>VCALENDAR</code> text, JSON-LD events, Microdata, and h-event
+        data from that page. Results are stored in the extension's local IndexedDB.
+      </p>
+
+      <h2>What Purqiek does not do</h2>
+      <ul>
+        <li>No account, login, OAuth, or cloud service.</li>
+        <li>No background scanning of other tabs or history.</li>
+        <li>No telemetry, analytics, crash reporting, or advertising.</li>
+        <li>No remote code or third-party scripts.</li>
+        <li>No upload of your collection. Exports are files you download and control.</li>
+      </ul>
+
+      <h2>Network access</h2>
+      <p>
+        The extension has no host permissions. When a page links to a same-origin HTTP(S) calendar file, Purqiek
+        may fetch that file after you press Scan, so it can record the original bytes and parse events. Cross-origin
+        files and <code>webcal://</code> links are never fetched. URLs that appear to contain credentials or
+        sensitive query parameters are stored in redacted form and are never fetched.
+      </p>
+
+      <h2>Data removal</h2>
+      <p>
+        Use <strong>Clear collection</strong> in the side panel to delete all stored resources, events, and
+        original files. Removing the extension also removes its storage, subject to browser behavior.
+      </p>
+
+      <h2>Permissions</h2>
+      <table>
+        <thead>
+          <tr><th>Permission</th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>activeTab</code></td><td>Read the page you explicitly invoke the extension on.</td></tr>
+          <tr><td><code>scripting</code></td><td>Inject the local detector script into that page.</td></tr>
+          <tr><td><code>storage</code></td><td>Keep your collection in local IndexedDB.</td></tr>
+          <tr><td><code>sidePanel</code></td><td>Show the collection and export controls.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>This website</h2>
+      <p>
+        The Purqiek site is static HTML, CSS, and local images. It loads no remote fonts, scripts, or trackers and
+        makes no analytics requests. It is served by GitHub Pages, which is subject to GitHub's own policies.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Report privacy issues through
+        <a href="https://github.com/styayur/purqiek/issues">GitHub issues</a>.
+      </p>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-row">
+        <p>Purqiek 0.1.0 “Genesis” · Apache-2.0</p>
+        <p><a href="index.html">Back to home</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

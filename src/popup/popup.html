@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Purqiek</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body class="popup">
+    <header>
+      <h1>Purqiek <span id="version" class="muted"></span></h1>
+      <p class="tagline">Local-first calendar discovery</p>
+    </header>
+    <section class="actions">
+      <button id="scan" class="primary">Scan this page</button>
+      <button id="open-panel">Open collection</button>
+    </section>
+    <p id="status" class="status" role="status" aria-live="polite">Ready.</p>
+    <dl class="counts" id="counts" hidden>
+      <div><dt>Resources</dt><dd id="count-resources">0</dd></div>
+      <div><dt>Events</dt><dd id="count-events">0</dd></div>
+      <div><dt>Originals</dt><dd id="count-originals">0</dd></div>
+    </dl>
+    <footer>
+      Scans run on the active page only. Network access is limited to same-origin
+      calendar files; other links are recorded but not fetched.
+    </footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

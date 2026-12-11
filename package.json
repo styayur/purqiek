@@ -1,0 +1,40 @@
+{
+  "name": "purqiek",
+  "version": "0.1.0",
+  "description": "A local-first browser extension for discovering and collecting calendar resources.",
+  "license": "Apache-2.0",
+  "author": "styayur",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/styayur/purqiek.git"
+  },
+  "homepage": "https://styayur.github.io/purqiek/",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "validate:manifest": "node tools/validate-manifest.mjs",
+    "check:schema": "node tools/check-schema-copy.mjs",
+    "license-audit": "node tools/license-audit.mjs",
+    "secret-scan": "node tools/secret-scan.mjs",
+    "package:release": "node tools/package-release.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/chrome": "^0.1.20",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^24.0.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^28.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

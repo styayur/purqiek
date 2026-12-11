@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-11T16:15:50.416Z",
+  "method": "Single headless Chromium run of the full-pipeline E2E on a fixed local fixture page; timings are wall-clock and not a statistical benchmark.",
+  "environment": {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36",
+    "node": "v26.14.0",
+    "os": "win32 x64"
+  },
+  "fixture": {
+    "resources": 7,
+    "candidates": 10,
+    "fetchedFiles": 1,
+    "originals": 2
+  },
+  "metrics": {
+    "scanRoundTripMs": 48,
+    "bundleExportMs": 99,
+    "bundleBytes": 12612,
+    "eventsIcsBytes": 1510,
+    "feedListBytes": 352,
+    "extensionZipBytes": 31538,
+    "websiteZipBytes": 7757
+  },
+  "artifactHashes": [
+    {
+      "file": "purqiek-extension-v0.1.0.zip",
+      "bytes": 31538,
+      "sha256": "bb7ea175271cfabb1693946c247cbb92e749b93ba28ef9cc6b1d59c8b78f086d"
+    },
+    {
+      "file": "purqiek-website-v0.1.0.zip",
+      "bytes": 7757,
+      "sha256": "b90e5e2f4ffe838353a927de6f266f2c8626a810ce71b3690f697d364589c9f5"
+    }
+  ],
+  "notes": [
+    "scanRoundTripMs covers message dispatch, injection, detection, same-origin fetch, merge, and IndexedDB write for 7 resources and 10 candidates.",
+    "No memory or long-run performance claim is made; no profiling was executed."
+  ]
+}

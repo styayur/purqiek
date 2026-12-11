@@ -1,0 +1,10 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example//Unicode//EN
+BEGIN:VEVENT
+UID:unicode-1
+DTSTART:20270201T090000Z
+SUMMARY:春节聚会 🎉 with a very long line that should remain a single summary even though it contains multi-byte characters mixed with ASCII text for folding safety
+LOCATION:北京 · 朝阳区
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-version="0.1.0">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Purqiek — local calendar discovery</title>
+    <meta
+      name="description"
+      content="Purqiek is a local-first browser extension that discovers calendar links and events on the page you choose, keeps them on your device, and exports a reviewed discovery bundle."
+    />
+    <link rel="icon" href="assets/icon-128.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href="index.html">
+          <img src="assets/icon-48.png" alt="" width="32" height="32" />
+          <span>Purqiek</span>
+        </a>
+        <nav aria-label="Primary">
+          <a href="#install">Install</a>
+          <a href="#how">How it works</a>
+          <a href="#limits">Limits</a>
+          <a href="privacy.html">Privacy</a>
+          <a href="https://github.com/styayur/purqiek">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero wrap">
+        <p class="eyebrow">v0.1.0 · Genesis · local-first</p>
+        <h1>Calendar discovery without an account.</h1>
+        <p class="lede">
+          Purqiek scans the page you explicitly open, finds calendar links and embedded events, keeps a local
+          collection in your browser, and exports a bundle you can inspect before sharing.
+        </p>
+        <div class="cta-row">
+          <a class="button" href="https://github.com/styayur/purqiek/releases/tag/v0.1.0">Download v0.1.0</a>
+          <a class="button secondary" href="#install">Install unpacked</a>
+        </div>
+        <p class="fineprint">
+          Manual unpacked install for Chrome and Edge. Not distributed through a browser store, and the release
+          ZIP is the only supported distribution.
+        </p>
+      </section>
+
+      <section class="wrap grid" aria-label="Principles">
+        <article>
+          <h2>You choose the page</h2>
+          <p>Nothing is scanned in the background. Purqiek reads the active tab only when you press Scan.</p>
+        </article>
+        <article>
+          <h2>On your device</h2>
+          <p>Resources, events, and original files stay in the extension's IndexedDB. There is no server and no telemetry.</p>
+        </article>
+        <article>
+          <h2>Honest labels</h2>
+          <p>Discovered links are marked as links. Times keep their stated kind: date, floating, zoned, or UTC.</p>
+        </article>
+        <article>
+          <h2>Review before export</h2>
+          <p>Exports list what was included, what was excluded, and why. Sensitive URLs are redacted.</p>
+        </article>
+      </section>
+
+      <section id="install" class="wrap section">
+        <h2>Install</h2>
+        <ol class="steps">
+          <li>Download <code>purqiek-extension-v0.1.0.zip</code> from the v0.1.0 release.</li>
+          <li>Verify it against <code>SHA256SUMS.txt</code> from the same release.</li>
+          <li>Extract the ZIP to a folder you keep.</li>
+          <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>) and enable Developer mode.</li>
+          <li>Choose <strong>Load unpacked</strong> and select the extracted folder.</li>
+          <li>Open a page, click the Purqiek toolbar icon, then <strong>Scan this page</strong>.</li>
+        </ol>
+        <p>
+          The extension requests only <code>activeTab</code>, <code>scripting</code>, <code>storage</code>, and
+          <code>sidePanel</code>. It has no host permissions, so it cannot read sites until you invoke it on a tab.
+        </p>
+      </section>
+
+      <section id="how" class="wrap section">
+        <h2>What it collects</h2>
+        <table>
+          <thead>
+            <tr><th>Source</th><th>What Purqiek records</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>ICS links, <code>text/calendar</code> alternates, webcal links</td><td>The sanitized URL, plus events if a same-origin HTTP(S) file is fetched</td></tr>
+            <tr><td>Embedded <code>VCALENDAR</code> text</td><td>Parsed events with evidence pointing at the element</td></tr>
+            <tr><td>JSON-LD events (<code>Event</code>, <code>EventSeries</code>, <code>@graph</code>)</td><td>Event candidates, with partial coverage recorded when blocks are broken</td></tr>
+            <tr><td>Microdata and h-event</td><td>Event candidates and their evidence</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Duplicates merge only on a certain identity (UID plus recurrence ID, or a deterministic page-scoped
+          candidate id). Conflicting event bodies are preserved as variants instead of being overwritten.
+        </p>
+        <h3>Exports</h3>
+        <ul>
+          <li><strong>Discovery Bundle</strong> — schema <code>purqiek-discovery/1</code>, validated before download.</li>
+          <li><strong>Events ICS</strong> — collected events only, with exclusions listed and reasons attached.</li>
+          <li><strong>Feed list</strong> — tab-separated links, no event data.</li>
+          <li><strong>Original file</strong> — the exact bytes Purqiek fetched, for byte-exact comparison.</li>
+        </ul>
+      </section>
+
+      <section id="limits" class="wrap section">
+        <h2>Known limits in v0.1.0</h2>
+        <ul class="limits">
+          <li>Only the active tab is scanned, and only after an explicit action.</li>
+          <li>Only same-origin HTTP(S) calendar files are fetched. Cross-origin links and <code>webcal://</code> links remain link-only.</li>
+          <li>URLs that look like they carry credentials are never fetched; they are stored redacted.</li>
+          <li>Floating and zoned times are not converted to UTC. Exports keep the stated time kind.</li>
+          <li>Recurrence is preserved as text. Purqiek does not expand recurrence rules into individual occurrences.</li>
+          <li>Bundles with an unknown schema version are rejected rather than guessed.</li>
+          <li>Purqiek is not a calendar client; it does not sync, subscribe, or display a month view.</li>
+          <li>There is no Chrome Web Store listing for this version.</li>
+        </ul>
+      </section>
+
+      <section class="wrap section">
+        <h2>Interchange with Zakruor</h2>
+        <p>
+          The discovery schema is defined in the companion project
+          <a href="https://github.com/styayur/zakruor">Zakruor</a>, an auditable calendar data engine. Purqiek
+          keeps a byte-identical copy of the schema and verifies its SHA-256 in CI. A bundle exported by Purqiek
+          can be imported by Zakruor's CLI without hand editing.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-row">
+        <p>Purqiek 0.1.0 “Genesis” · Apache-2.0 · <a href="privacy.html">Privacy</a> · <a href="https://github.com/styayur/purqiek">Source</a></p>
+        <p>No analytics, no remote fonts, no third-party scripts on this site.</p>
+      </div>
+    </footer>
+  </body>
+</html>

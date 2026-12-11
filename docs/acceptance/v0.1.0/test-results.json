@@ -1,0 +1,100 @@
+{
+  "generatedAt": "2026-12-11T16:15:50.418Z",
+  "revision": "working tree before first commit",
+  "gates": [
+    {
+      "gate": "typecheck",
+      "command": "npm run typecheck",
+      "status": "PASS",
+      "detail": "tsc --noEmit, 0 errors"
+    },
+    {
+      "gate": "unit-tests",
+      "command": "npm test",
+      "status": "PASS",
+      "detail": "9 files, 43 tests"
+    },
+    {
+      "gate": "manifest",
+      "command": "node tools/validate-manifest.mjs",
+      "status": "PASS",
+      "detail": "17 checks"
+    },
+    {
+      "gate": "schema-contract",
+      "command": "node tools/check-schema-copy.mjs --require-reference",
+      "status": "PASS",
+      "detail": "69ff354e6d2b791a01ca35b6380d743481393eaebaaaabadb052d7e6b07a1bf5"
+    },
+    {
+      "gate": "version-consistency",
+      "command": "node tools/check-version.mjs",
+      "status": "PASS",
+      "detail": "0.1.0 / Genesis"
+    },
+    {
+      "gate": "build",
+      "command": "node tools/build.mjs",
+      "status": "PASS",
+      "detail": "dist/extension"
+    },
+    {
+      "gate": "release-package",
+      "command": "npm run package:release",
+      "status": "PASS",
+      "detail": "deterministic ZIPs, contents verified, SHA256SUMS.txt written"
+    },
+    {
+      "gate": "e2e",
+      "command": "npx playwright test",
+      "status": "PASS",
+      "detail": "4 tests: release no-network, full pipeline, release ZIP load, offline site"
+    },
+    {
+      "gate": "license-audit",
+      "command": "npm run license-audit",
+      "status": "PASS",
+      "detail": "152 packages, 0 disallowed"
+    },
+    {
+      "gate": "secret-scan",
+      "command": "npm run secret-scan",
+      "status": "PASS",
+      "detail": "110 files, 0 findings"
+    },
+    {
+      "gate": "dependency-audit",
+      "command": "npm audit --audit-level=high",
+      "status": "PASS",
+      "detail": "0 vulnerabilities"
+    },
+    {
+      "gate": "edge-smoke",
+      "command": "Playwright channel=msedge",
+      "status": "NOT_TESTED",
+      "detail": "Microsoft Edge is not installed in this environment"
+    },
+    {
+      "gate": "public-ci",
+      "command": "GitHub Actions",
+      "status": "NOT_TESTED",
+      "detail": "Not published yet"
+    },
+    {
+      "gate": "public-pages",
+      "command": "HTTPS fetch",
+      "status": "NOT_TESTED",
+      "detail": "Not published yet"
+    },
+    {
+      "gate": "public-release-assets",
+      "command": "gh release download + SHA-256",
+      "status": "NOT_TESTED",
+      "detail": "Not published yet"
+    }
+  ],
+  "joint": {
+    "file": "joint-interchange.json",
+    "status": "PASS"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "measuredAt": "2026-12-11T16:15:02.025Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36",
+  "fixture": {
+    "resources": 7,
+    "candidates": 10,
+    "fetchedFiles": 1,
+    "originals": 2
+  },
+  "scanMs": 48,
+  "bundleExportMs": 99,
+  "bundleBytes": 12612,
+  "icsBytes": 1510,
+  "feedsBytes": 352
+}

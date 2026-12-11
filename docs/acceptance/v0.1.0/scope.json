@@ -1,0 +1,61 @@
+{
+  "project": "purqiek",
+  "version": "0.1.0",
+  "codename": "Genesis",
+  "implemented": [
+    "explicit active-tab scan from popup and side panel",
+    "ICS link, text/calendar alternate, and webcal link detection",
+    "embedded VCALENDAR detection and parsing",
+    "JSON-LD detection (object, array, @graph, EventSeries)",
+    "Microdata detection (Event)",
+    "h-event microformats detection",
+    "per-candidate evidence and per-resource coverage states",
+    "same-origin HTTP(S) calendar fetch with SHA-256 and original bytes",
+    "IndexedDB collection surviving worker and browser restart",
+    "identity merge with conflict variant preservation",
+    "sensitive URL redaction and fetch refusal",
+    "Discovery Bundle export validated against purqiek-discovery/1",
+    "events ICS export with exclusions and reasons",
+    "feed list export",
+    "original file export",
+    "popup, side panel, and static product site"
+  ],
+  "implementedWithLimits": [
+    "same-origin fetch only; 5 files per scan, 5 MB per file, 15 s timeout",
+    "recurrence is preserved as text, not expanded",
+    "JSON-LD depth 8; broken blocks produce partial coverage",
+    "embedded calendars limited to 2 MB and 100 events",
+    "200 resources and 500 candidates per scan"
+  ],
+  "notImplemented": [
+    "cross-origin calendar fetch",
+    "webcal:// fetch",
+    "RDFa detection",
+    "recurrence expansion"
+  ],
+  "outOfScope": [
+    "accounts, OAuth, cloud sync",
+    "CalDAV or calendar server integration",
+    "background or cross-tab scanning",
+    "history, cookies, webRequest, all_urls, downloads permissions",
+    "remote code, LLM/OCR extraction, analytics",
+    "Chrome Web Store or Edge Add-ons listing"
+  ],
+  "timeSemantics": {
+    "date": "all-day; VALUE=DATE; no time zone",
+    "floating": "wall-clock; no Z and no TZID on export",
+    "zoned": "wall time with TZID; never converted to a UTC instant",
+    "utc": "explicit instant",
+    "offset": "numeric offset retained; events ICS converts exactly to UTC",
+    "unknown": "diagnostic; never coerced"
+  },
+  "accessStates": ["not-read", "awaiting-permission", "read", "parsed", "inaccessible", "error"],
+  "coverageScopes": ["complete", "partial", "viewport-only", "date-window", "unknown"],
+  "knownLimitations": [
+    "unpacked installation only; no store listing",
+    "cross-origin and webcal resources remain link-only",
+    "floating and zoned times are never converted to UTC",
+    "conflict variants are preserved rather than resolved",
+    "same-origin fetch is bounded and may leave linked resources unread"
+  ]
+}

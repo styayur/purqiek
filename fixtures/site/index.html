@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Purqiek E2E fixture site</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Event",
+        "@id": "https://127.0.0.1/e2e/jsonld-event",
+        "name": "JSON-LD fixture event",
+        "startDate": "2026-09-12T18:30:00Z"
+      }
+    </script>
+  </head>
+  <body>
+    <h1>Purqiek E2E fixture site</h1>
+    <p><a href="/site-feed.ics">Fixture ICS feed</a></p>
+    <p><a href="/site-feed.ics?token=SECRET123">Tokenized feed link</a></p>
+    <p><a href="http://127.0.0.1:4181/other-feed.ics">Remote feed (other origin)</a></p>
+    <div itemscope itemtype="https://schema.org/Event">
+      <span itemprop="name">Microdata fixture event</span>
+      <meta itemprop="identifier" content="e2e-micro-1" />
+      <time itemprop="startDate" datetime="2026-09-21T10:00:00Z">September 21</time>
+    </div>
+    <div class="h-event">
+      <span class="p-name">h-event fixture</span>
+      <time class="dt-start" datetime="2026-10-01T09:00:00Z">October 1</time>
+      <data class="u-uid" value="e2e-h-event-1">permalink</data>
+    </div>
+    <pre id="embedded">
+BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:e2e-embedded-1
+DTSTART;VALUE=DATE:20261224
+SUMMARY:Embedded fixture all-day
+END:VEVENT
+END:VCALENDAR
+    </pre>
+  </body>
+</html>

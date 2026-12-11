@@ -1,0 +1,77 @@
+{
+  "generatedAt": "2026-12-11T16:15:50.413Z",
+  "environment": {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36",
+    "node": "v26.14.0",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "permissions": {
+    "manifest": [
+      "activeTab",
+      "scripting",
+      "storage",
+      "sidePanel"
+    ],
+    "hostPermissions": [],
+    "contentScripts": false,
+    "webAccessibleResources": false,
+    "externallyConnectable": false,
+    "csp": "script-src 'self'; object-src 'self'",
+    "downloadsPermission": false
+  },
+  "checks": [
+    {
+      "name": "manifest validation",
+      "status": "PASS",
+      "evidence": "manifest-validation.json"
+    },
+    {
+      "name": "secret scan",
+      "status": "PASS",
+      "evidence": "secret-scan.json"
+    },
+    {
+      "name": "license audit",
+      "status": "PASS",
+      "evidence": "license-audit.json"
+    },
+    {
+      "name": "dependency audit",
+      "status": "PASS",
+      "detail": "0 vulnerabilities (info/low/moderate/high/critical)"
+    },
+    {
+      "name": "release build network requests",
+      "status": "PASS",
+      "detail": "Playwright E2E: zero http(s) requests after loading popup, side panel, and attempting scan"
+    },
+    {
+      "name": "full pipeline network requests",
+      "status": "PASS",
+      "detail": "Only same-origin /site-feed.ics fetched; tokenized and cross-origin URLs not requested"
+    },
+    {
+      "name": "sensitive URL handling",
+      "status": "PASS",
+      "detail": "token=redacted stored; SENSITIVE_URL_NOT_FETCHED; SECRET123 absent from bundle, ICS, feeds"
+    },
+    {
+      "name": "cross-origin handling",
+      "status": "PASS",
+      "detail": "CROSS_ORIGIN_NOT_FETCHED; resource remains not-read"
+    },
+    {
+      "name": "remote code",
+      "status": "PASS",
+      "detail": "No script tags on site; extension CSP self-only; no remote assets"
+    },
+    {
+      "name": "telemetry",
+      "status": "PASS",
+      "detail": "No analytics endpoints or code; E2E network assertions"
+    }
+  ],
+  "testHarnessDisclosure": "Full-pipeline E2E runs against dist/extension-e2e with host_permissions [\"http://127.0.0.1/*\"]. The release manifest has zero host permissions and is tested separately.",
+  "verdict": "PASS"
+}

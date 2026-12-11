@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Structured data graph</title>
+    <script type="application/ld+json">
+      [
+        {
+          "@context": "https://schema.org",
+          "@type": "Event",
+          "@id": "https://events.example.com/graph-1",
+          "name": "Array Event",
+          "startDate": "2027-01-10T09:00:00Z"
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "EventSeries",
+          "name": "Series without start"
+        }
+      ]
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Event",
+            "identifier": "graph-2",
+            "name": "Graph Event",
+            "startDate": "2027-02-14T20:00:00+01:00"
+          },
+          {
+            "@type": ["Event", "MusicEvent"],
+            "name": "Nested type event",
+            "startDate": "2027-03-01"
+          }
+        ]
+      }
+    </script>
+    <script type="application/ld+json">{ broken json </script>
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@type": "Organization", "name": "Example Org" }
+    </script>
+  </head>
+  <body>
+    <h1>Structured data graph</h1>
+  </body>
+</html>
