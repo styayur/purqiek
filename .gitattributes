@@ -1,0 +1,4 @@
+* text=auto
+*.ics -text
+*.zip binary
+*.png binary
