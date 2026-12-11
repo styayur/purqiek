@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createZip } from "./zip.mjs";
+import { createZip, readZipEntries } from "./zip.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");const node = process.execPath;
 
@@ -35,26 +35,12 @@ const extensionZip = resolve(releaseDir, `purqiek-extension-v${version}.zip`);
 const websiteZip = resolve(releaseDir, `purqiek-website-v${version}.zip`);
 for (const file of [extensionZip, websiteZip]) rmSync(file, { force: true });
 
-function listZip(file) {
-  const script = [
-    "Add-Type -AssemblyName System.IO.Compression.FileSystem",
-    `$zip = [System.IO.Compression.ZipFile]::OpenRead('${file.replaceAll("'", "''")}')`,
-    "$zip.Entries | ForEach-Object { $_.FullName }",
-    "$zip.Dispose()",
-  ].join("; ");
-  const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { cwd: root, encoding: "utf8" });
-  if (result.status !== 0) {
-    console.error(`FAIL cannot list ${file}: ${result.stderr}`);
-    process.exit(1);
-  }
-  return result.stdout.split(/\r?\n/).filter(Boolean);
-}
 
 createZip(resolve(root, "dist/extension"), extensionZip);
 createZip(resolve(root, "site"), websiteZip);
 
-const extensionEntries = listZip(extensionZip);
-const websiteEntries = listZip(websiteZip);
+const extensionEntries = readZipEntries(extensionZip);
+const websiteEntries = readZipEntries(websiteZip);
 const checks = [];
 function entryCheck(name, entries, required) {
   const missing = required.filter((entry) => !entries.includes(entry));
