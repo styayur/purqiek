@@ -1,0 +1,213 @@
+{
+  "ok": true,
+  "status": "LOSSY",
+  "schema": "purqiek-discovery/1",
+  "generator": {
+    "name": "purqiek",
+    "version": "0.1.0"
+  },
+  "createdAt": "2026-12-11T16:32:33.962Z",
+  "counts": {
+    "resources": 7,
+    "eventCandidates": 10,
+    "evidence": 10,
+    "coverage": 7,
+    "originals": 2
+  },
+  "resources": [
+    {
+      "id": "res_cf8cec83",
+      "resourceType": "embedded-calendar",
+      "title": "Embedded VCALENDAR",
+      "contentAccess": "parsed",
+      "detectionMethod": "embedded-ical",
+      "coverageScope": "complete",
+      "sensitiveUrl": false
+    },
+    {
+      "id": "res_2e29f5e4",
+      "resourceType": "structured-event-collection",
+      "title": "JSON-LD events",
+      "contentAccess": "parsed",
+      "detectionMethod": "json-ld",
+      "coverageScope": "complete",
+      "sensitiveUrl": false
+    },
+    {
+      "id": "res_1d0c016d",
+      "resourceType": "structured-event-collection",
+      "title": "Microdata events",
+      "contentAccess": "parsed",
+      "detectionMethod": "microdata",
+      "coverageScope": "complete",
+      "sensitiveUrl": false
+    },
+    {
+      "id": "res_f0411c1c",
+      "resourceType": "structured-event-collection",
+      "title": "h-event microformats",
+      "contentAccess": "parsed",
+      "detectionMethod": "microformats",
+      "coverageScope": "complete",
+      "sensitiveUrl": false
+    },
+    {
+      "id": "res_3c344ffe",
+      "resourceType": "calendar-file",
+      "title": "Fixture ICS feed",
+      "contentAccess": "parsed",
+      "detectionMethod": "link",
+      "coverageScope": "unknown",
+      "sensitiveUrl": false
+    },
+    {
+      "id": "res_029f90e1",
+      "resourceType": "calendar-file",
+      "title": "Tokenized feed link",
+      "contentAccess": "not-read",
+      "detectionMethod": "link",
+      "coverageScope": "unknown",
+      "sensitiveUrl": true
+    },
+    {
+      "id": "res_0bed6537",
+      "resourceType": "calendar-file",
+      "title": "Remote feed (other origin)",
+      "contentAccess": "not-read",
+      "detectionMethod": "link",
+      "coverageScope": "unknown",
+      "sensitiveUrl": false
+    }
+  ],
+  "candidates": [
+    {
+      "id": "evt_09ba3f49",
+      "timeSemantics": "unknown",
+      "status": "incomplete"
+    },
+    {
+      "id": "evt_94ad41da",
+      "timeSemantics": "unknown",
+      "status": "incomplete"
+    },
+    {
+      "id": "evt_56228bfe",
+      "title": "Embedded fixture all-day",
+      "uid": "e2e-embedded-1",
+      "timeSemantics": "date",
+      "start": "2026-12-24",
+      "status": "unknown"
+    },
+    {
+      "id": "evt_cd3dba12",
+      "title": "h-event fixture",
+      "uid": "e2e-h-event-1",
+      "timeSemantics": "utc",
+      "start": "2026-10-01T09:00:00Z",
+      "status": "unknown"
+    },
+    {
+      "id": "evt_52ace093",
+      "title": "Microdata fixture event",
+      "uid": "e2e-micro-1",
+      "timeSemantics": "utc",
+      "start": "2026-09-21T10:00:00Z",
+      "status": "unknown"
+    },
+    {
+      "id": "evt_c1de37c2",
+      "title": "JSON-LD fixture event",
+      "uid": "https://127.0.0.1/e2e/jsonld-event",
+      "timeSemantics": "utc",
+      "start": "2026-09-12T18:30:00Z",
+      "status": "unknown"
+    },
+    {
+      "id": "evt_ab6f0c7c",
+      "title": "Fixture feed event one",
+      "uid": "site-feed-1",
+      "timeSemantics": "utc",
+      "start": "2026-09-20T16:00:00Z",
+      "end": "2026-09-20T17:00:00Z",
+      "status": "unknown"
+    },
+    {
+      "id": "evt_f73de736",
+      "title": "Fixture feed all-day",
+      "uid": "site-feed-2",
+      "timeSemantics": "date",
+      "start": "2026-09-21",
+      "status": "unknown"
+    },
+    {
+      "id": "evt_ad473174",
+      "title": "Fixture feed cancelled",
+      "uid": "site-feed-3",
+      "timeSemantics": "utc",
+      "start": "2026-09-22T12:00:00Z",
+      "status": "cancelled"
+    },
+    {
+      "id": "evt_832eacba",
+      "title": "Fixture feed ambiguous zone",
+      "uid": "site-feed-4",
+      "timeSemantics": "zoned",
+      "start": "2026-09-23T09:00:00",
+      "status": "unknown"
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "BUNDLE_SENSITIVE_URL",
+      "severity": "warning",
+      "message": "Resource \"res_029f90e1\" contains a URL with credentials or a sensitive query parameter. Its URL is not copied into generated calendars.",
+      "sourcePath": "resources/res_029f90e1"
+    },
+    {
+      "code": "BUNDLE_UNREAD_RESOURCES",
+      "severity": "info",
+      "message": "2 resource(s) have no accessible content; their calendar data is not part of this import.",
+      "status": "PRESERVED"
+    },
+    {
+      "code": "BUNDLE_CANDIDATE_EXCLUDED",
+      "severity": "warning",
+      "message": "Candidate \"evt_09ba3f49\" excluded from ICS: no start time.",
+      "status": "LOSSY"
+    },
+    {
+      "code": "BUNDLE_CANDIDATE_EXCLUDED",
+      "severity": "warning",
+      "message": "Candidate \"evt_94ad41da\" excluded from ICS: no start time.",
+      "status": "LOSSY"
+    }
+  ],
+  "ics": {
+    "text": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Zakruor//Zakruor 0.1.0//EN\r\nCALSCALE:GREGORIAN\r\nX-PURQIEK-BUNDLE:purqiek-discovery/1\r\nX-PURQIEK-GENERATOR:purqiek 0.1.0\r\nBEGIN:VEVENT\r\nUID:e2e-embedded-1\r\nDTSTAMP:20261211T163238Z\r\nDTSTART;VALUE=DATE:20261224\r\nSUMMARY:Embedded fixture all-day\r\nX-PURQIEK-STATUS:unknown\r\nX-PURQIEK-GENERATED:1\r\nX-PURQIEK-RESOURCE:res_cf8cec83\r\nX-PURQIEK-EVIDENCE:evd_702ee923\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:e2e-h-event-1\r\nDTSTAMP:20261211T163238Z\r\nDTSTART:20261001T090000Z\r\nSUMMARY:h-event fixture\r\nX-PURQIEK-STATUS:unknown\r\nX-PURQIEK-GENERATED:1\r\nX-PURQIEK-RESOURCE:res_f0411c1c\r\nX-PURQIEK-EVIDENCE:evd_2cbfa403\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:e2e-micro-1\r\nDTSTAMP:20261211T163238Z\r\nDTSTART:20260921T100000Z\r\nSUMMARY:Microdata fixture event\r\nX-PURQIEK-STATUS:unknown\r\nX-PURQIEK-GENERATED:1\r\nX-PURQIEK-RESOURCE:res_1d0c016d\r\nX-PURQIEK-EVIDENCE:evd_bc82ee72\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:https://127.0.0.1/e2e/jsonld-event\r\nDTSTAMP:20261211T163238Z\r\nDTSTART:20260912T183000Z\r\nSUMMARY:JSON-LD fixture event\r\nX-PURQIEK-STATUS:unknown\r\nX-PURQIEK-GENERATED:1\r\nX-PURQIEK-RESOURCE:res_2e29f5e4\r\nX-PURQIEK-EVIDENCE:evd_87770438\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:site-feed-1\r\nDTSTAMP:20261211T163238Z\r\nDTSTART:20260920T160000Z\r\nDTEND:20260920T170000Z\r\nSUMMARY:Fixture feed event one\r\nX-PURQIEK-STATUS:unknown\r\nX-PURQIEK-GENERATED:1\r\nX-PURQIEK-RESOURCE:res_3c344ffe\r\nX-PURQIEK-EVIDENCE:evd_9089d05c\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:site-feed-2\r\nDTSTAMP:20261211T163238Z\r\nDTSTART;VALUE=DATE:20260921\r\nSUMMARY:Fixture feed all-day\r\nX-PURQIEK-STATUS:unknown\r\nX-PURQIEK-GENERATED:1\r\nX-PURQIEK-RESOURCE:res_3c344ffe\r\nX-PURQIEK-EVIDENCE:evd_9189d1ef\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:site-feed-3\r\nDTSTAMP:20261211T163238Z\r\nDTSTART:20260922T120000Z\r\nSUMMARY:Fixture feed cancelled\r\nSTATUS:CANCELLED\r\nX-PURQIEK-GENERATED:1\r\nX-PURQIEK-RESOURCE:res_3c344ffe\r\nX-PURQIEK-EVIDENCE:evd_9289d382\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:site-feed-4\r\nDTSTAMP:20261211T163238Z\r\nDTSTART;TZID=Custom/Office:20260923T090000\r\nSUMMARY:Fixture feed ambiguous zone\r\nX-PURQIEK-STATUS:unknown\r\nX-PURQIEK-GENERATED:1\r\nX-PURQIEK-RESOURCE:res_3c344ffe\r\nX-PURQIEK-EVIDENCE:evd_9389d515\r\nX-PURQIEK-SOURCE-TZID:Custom/Office\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+    "sha256": "5926df7910d95e82c920770ba2e5eaebeb8d6b977002072250b0228e2b1778dc",
+    "bytes": 2215,
+    "eventCount": 8,
+    "included": [
+      "evt_56228bfe",
+      "evt_cd3dba12",
+      "evt_52ace093",
+      "evt_c1de37c2",
+      "evt_ab6f0c7c",
+      "evt_f73de736",
+      "evt_ad473174",
+      "evt_832eacba"
+    ],
+    "excluded": [
+      {
+        "id": "evt_09ba3f49",
+        "code": "MISSING_START",
+        "reason": "Candidate has no start time."
+      },
+      {
+        "id": "evt_94ad41da",
+        "code": "MISSING_START",
+        "reason": "Candidate has no start time."
+      }
+    ]
+  }
+}

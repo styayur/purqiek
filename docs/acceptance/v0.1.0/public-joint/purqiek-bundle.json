@@ -1,0 +1,430 @@
+{
+  "schema": "purqiek-discovery/1",
+  "generator": {
+    "name": "purqiek",
+    "version": "0.1.0"
+  },
+  "createdAt": "2026-12-11T16:32:33.962Z",
+  "resources": [
+    {
+      "id": "res_cf8cec83",
+      "resourceType": "embedded-calendar",
+      "detectionMethod": "embedded-ical",
+      "sourceKind": "page",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "contentAccess": "parsed",
+      "coverageId": "cov_12141c07",
+      "title": "Embedded VCALENDAR",
+      "contentType": "text/calendar"
+    },
+    {
+      "id": "res_2e29f5e4",
+      "resourceType": "structured-event-collection",
+      "detectionMethod": "json-ld",
+      "sourceKind": "page",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "contentAccess": "parsed",
+      "coverageId": "cov_3049e1f2",
+      "title": "JSON-LD events"
+    },
+    {
+      "id": "res_1d0c016d",
+      "resourceType": "structured-event-collection",
+      "detectionMethod": "microdata",
+      "sourceKind": "page",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "contentAccess": "parsed",
+      "coverageId": "cov_f76fda77",
+      "title": "Microdata events"
+    },
+    {
+      "id": "res_f0411c1c",
+      "resourceType": "structured-event-collection",
+      "detectionMethod": "microformats",
+      "sourceKind": "page",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "contentAccess": "parsed",
+      "coverageId": "cov_3242f84b",
+      "title": "h-event microformats"
+    },
+    {
+      "id": "res_3c344ffe",
+      "resourceType": "calendar-file",
+      "detectionMethod": "link",
+      "sourceKind": "url",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "contentAccess": "parsed",
+      "coverageId": "cov_263f83dc",
+      "title": "Fixture ICS feed",
+      "sourceUrl": "http://127.0.0.1:4180/site-feed.ics",
+      "sha256": "614d17826ea0c1b2bfa1d4575b924389aff2303b582fbe0cbf1c44215fdbdacf",
+      "size": 625,
+      "contentType": "text/calendar",
+      "fetchedAt": "2026-12-11T16:32:33.599Z"
+    },
+    {
+      "id": "res_029f90e1",
+      "resourceType": "calendar-file",
+      "detectionMethod": "link",
+      "sourceKind": "url",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "contentAccess": "not-read",
+      "coverageId": "cov_ef4fafdc",
+      "title": "Tokenized feed link",
+      "sourceUrl": "http://127.0.0.1:4180/site-feed.ics?token=redacted",
+      "sensitiveUrl": true,
+      "diagnosticCodes": [
+        "SENSITIVE_URL_NOT_FETCHED"
+      ]
+    },
+    {
+      "id": "res_0bed6537",
+      "resourceType": "calendar-file",
+      "detectionMethod": "link",
+      "sourceKind": "url",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "contentAccess": "not-read",
+      "coverageId": "cov_6d6aec8e",
+      "title": "Remote feed (other origin)",
+      "sourceUrl": "http://127.0.0.1:4181/other-feed.ics",
+      "diagnosticCodes": [
+        "CROSS_ORIGIN_NOT_FETCHED"
+      ]
+    }
+  ],
+  "eventCandidates": [
+    {
+      "id": "evt_09ba3f49",
+      "resourceId": "res_029f90e1",
+      "timeSemantics": "unknown",
+      "evidenceId": "evd_b94ee0d2",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "incomplete",
+      "warnings": [
+        "resource-not-read"
+      ]
+    },
+    {
+      "id": "evt_94ad41da",
+      "resourceId": "res_0bed6537",
+      "timeSemantics": "unknown",
+      "evidenceId": "evd_7410f24b",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "incomplete",
+      "warnings": [
+        "resource-not-read"
+      ]
+    },
+    {
+      "id": "evt_56228bfe",
+      "resourceId": "res_cf8cec83",
+      "timeSemantics": "date",
+      "evidenceId": "evd_702ee923",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "uid": "e2e-embedded-1",
+      "title": "Embedded fixture all-day",
+      "start": {
+        "kind": "date",
+        "value": "2026-12-24"
+      }
+    },
+    {
+      "id": "evt_cd3dba12",
+      "resourceId": "res_f0411c1c",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_2cbfa403",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "uid": "e2e-h-event-1",
+      "title": "h-event fixture",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-10-01T09:00:00Z"
+      }
+    },
+    {
+      "id": "evt_52ace093",
+      "resourceId": "res_1d0c016d",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_bc82ee72",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "uid": "e2e-micro-1",
+      "title": "Microdata fixture event",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-09-21T10:00:00Z"
+      }
+    },
+    {
+      "id": "evt_c1de37c2",
+      "resourceId": "res_2e29f5e4",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_87770438",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "uid": "https://127.0.0.1/e2e/jsonld-event",
+      "title": "JSON-LD fixture event",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-09-12T18:30:00Z"
+      }
+    },
+    {
+      "id": "evt_ab6f0c7c",
+      "resourceId": "res_3c344ffe",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_9089d05c",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "uid": "site-feed-1",
+      "title": "Fixture feed event one",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-09-20T16:00:00Z"
+      },
+      "end": {
+        "kind": "date-time",
+        "value": "2026-09-20T17:00:00Z"
+      }
+    },
+    {
+      "id": "evt_f73de736",
+      "resourceId": "res_3c344ffe",
+      "timeSemantics": "date",
+      "evidenceId": "evd_9189d1ef",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "uid": "site-feed-2",
+      "title": "Fixture feed all-day",
+      "start": {
+        "kind": "date",
+        "value": "2026-09-21"
+      }
+    },
+    {
+      "id": "evt_ad473174",
+      "resourceId": "res_3c344ffe",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_9289d382",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "cancelled",
+      "warnings": [],
+      "uid": "site-feed-3",
+      "title": "Fixture feed cancelled",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-09-22T12:00:00Z"
+      }
+    },
+    {
+      "id": "evt_832eacba",
+      "resourceId": "res_3c344ffe",
+      "timeSemantics": "zoned",
+      "evidenceId": "evd_9389d515",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "uid": "site-feed-4",
+      "title": "Fixture feed ambiguous zone",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-09-23T09:00:00",
+        "timezone": "Custom/Office"
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "candidateId": "evt_09ba3f49",
+      "id": "evd_b94ee0d2",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "resourceId": "res_029f90e1",
+      "selector": "a[href]",
+      "sourceKind": "link",
+      "textSnippet": "Tokenized feed link"
+    },
+    {
+      "candidateId": "evt_94ad41da",
+      "id": "evd_7410f24b",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "resourceId": "res_0bed6537",
+      "selector": "a[href]",
+      "sourceKind": "link",
+      "textSnippet": "Remote feed (other origin)"
+    },
+    {
+      "candidateId": "evt_56228bfe",
+      "id": "evd_702ee923",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "resourceId": "res_cf8cec83",
+      "selector": "#embedded",
+      "sourceKind": "embedded-ical"
+    },
+    {
+      "candidateId": "evt_cd3dba12",
+      "id": "evd_2cbfa403",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "resourceId": "res_f0411c1c",
+      "selector": ".h-event:nth-of-type(1)",
+      "sourceKind": "microformats"
+    },
+    {
+      "candidateId": "evt_52ace093",
+      "id": "evd_bc82ee72",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "resourceId": "res_1d0c016d",
+      "selector": "[itemscope][itemtype$=\"/Event\"]:nth-of-type(1)",
+      "sourceKind": "microdata"
+    },
+    {
+      "candidateId": "evt_c1de37c2",
+      "id": "evd_87770438",
+      "jsonPath": "$.startDate",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "resourceId": "res_2e29f5e4",
+      "sourceKind": "json-ld",
+      "textSnippet": "{\"@context\":\"https://schema.org\",\"@type\":\"Event\",\"@id\":\"https://127.0.0.1/e2e/jsonld-event\",\"name\":\"JSON-LD fixture event\",\"startDate\":\"2026-09-12T18:30:00Z\"}"
+    },
+    {
+      "id": "evd_9089d05c",
+      "resourceId": "res_3c344ffe",
+      "candidateId": "evt_ab6f0c7c",
+      "sourceKind": "link",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "textSnippet": "http://127.0.0.1:4180/site-feed.ics"
+    },
+    {
+      "id": "evd_9189d1ef",
+      "resourceId": "res_3c344ffe",
+      "candidateId": "evt_f73de736",
+      "sourceKind": "link",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "textSnippet": "http://127.0.0.1:4180/site-feed.ics"
+    },
+    {
+      "id": "evd_9289d382",
+      "resourceId": "res_3c344ffe",
+      "candidateId": "evt_ad473174",
+      "sourceKind": "link",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "textSnippet": "http://127.0.0.1:4180/site-feed.ics"
+    },
+    {
+      "id": "evd_9389d515",
+      "resourceId": "res_3c344ffe",
+      "candidateId": "evt_832eacba",
+      "sourceKind": "link",
+      "pageUrl": "http://127.0.0.1:4180/",
+      "textSnippet": "http://127.0.0.1:4180/site-feed.ics"
+    }
+  ],
+  "coverage": [
+    {
+      "basis": "text embedded in page",
+      "id": "cov_12141c07",
+      "resourceId": "res_cf8cec83",
+      "scope": "complete"
+    },
+    {
+      "basis": "json-ld blocks on page",
+      "id": "cov_3049e1f2",
+      "resourceId": "res_2e29f5e4",
+      "scope": "complete"
+    },
+    {
+      "basis": "microdata items on page",
+      "id": "cov_f76fda77",
+      "resourceId": "res_1d0c016d",
+      "scope": "complete"
+    },
+    {
+      "basis": "h-event roots on page",
+      "id": "cov_3242f84b",
+      "resourceId": "res_f0411c1c",
+      "scope": "complete"
+    },
+    {
+      "basis": "linked resource not read",
+      "id": "cov_263f83dc",
+      "resourceId": "res_3c344ffe",
+      "scope": "unknown"
+    },
+    {
+      "basis": "linked resource not read",
+      "id": "cov_ef4fafdc",
+      "resourceId": "res_029f90e1",
+      "scope": "unknown"
+    },
+    {
+      "basis": "linked resource not read",
+      "id": "cov_6d6aec8e",
+      "resourceId": "res_0bed6537",
+      "scope": "unknown"
+    }
+  ],
+  "originals": [
+    {
+      "id": "org_a133f68f",
+      "resourceId": "res_3c344ffe",
+      "contentType": "text/calendar",
+      "sha256": "614d17826ea0c1b2bfa1d4575b924389aff2303b582fbe0cbf1c44215fdbdacf",
+      "encoding": "base64",
+      "data": "QkVHSU46VkNBTEVOREFSClZFUlNJT046Mi4wClBST0RJRDotLy9QdXJxaWVrLy9FMkUgRml4dHVyZS8vRU4KQkVHSU46VkVWRU5UClVJRDpzaXRlLWZlZWQtMQpEVFNUQU1QOjIwMjYwMTAxVDAwMDAwMFoKRFRTVEFSVDoyMDI2MDkyMFQxNjAwMDBaCkRURU5EOjIwMjYwOTIwVDE3MDAwMFoKU1VNTUFSWTpGaXh0dXJlIGZlZWQgZXZlbnQgb25lCkVORDpWRVZFTlQKQkVHSU46VkVWRU5UClVJRDpzaXRlLWZlZWQtMgpEVFNUQU1QOjIwMjYwMTAxVDAwMDAwMFoKRFRTVEFSVDtWQUxVRT1EQVRFOjIwMjYwOTIxClNVTU1BUlk6Rml4dHVyZSBmZWVkIGFsbC1kYXkKRU5EOlZFVkVOVApCRUdJTjpWRVZFTlQKVUlEOnNpdGUtZmVlZC0zCkRUU1RBTVA6MjAyNjAxMDFUMDAwMDAwWgpEVFNUQVJUOjIwMjYwOTIyVDEyMDAwMFoKU1VNTUFSWTpGaXh0dXJlIGZlZWQgY2FuY2VsbGVkClNUQVRVUzpDQU5DRUxMRUQKRU5EOlZFVkVOVApCRUdJTjpWRVZFTlQKVUlEOnNpdGUtZmVlZC00CkRUU1RBTVA6MjAyNjAxMDFUMDAwMDAwWgpEVFNUQVJUO1RaSUQ9Q3VzdG9tL09mZmljZToyMDI2MDkyM1QwOTAwMDAKU1VNTUFSWTpGaXh0dXJlIGZlZWQgYW1iaWd1b3VzIHpvbmUKRU5EOlZFVkVOVApFTkQ6VkNBTEVOREFSCg==",
+      "size": 625
+    },
+    {
+      "id": "org_ef41a763",
+      "resourceId": "res_cf8cec83",
+      "contentType": "text/calendar",
+      "sha256": "484e6e22e9100574c1f2126011f5f0270a67d866a779eeb52cb52ad71ab8453f",
+      "encoding": "base64",
+      "data": "QkVHSU46VkNBTEVOREFSClZFUlNJT046Mi4wCkJFR0lOOlZFVkVOVApVSUQ6ZTJlLWVtYmVkZGVkLTEKRFRTVEFSVDtWQUxVRT1EQVRFOjIwMjYxMjI0ClNVTU1BUlk6RW1iZWRkZWQgZml4dHVyZSBhbGwtZGF5CkVORDpWRVZFTlQKRU5EOlZDQUxFTkRBUg==",
+      "size": 145
+    }
+  ],
+  "warnings": [
+    {
+      "code": "SENSITIVE_URL_REDACTED",
+      "message": "A resource URL contained credential-like values; it was redacted.",
+      "resourceId": "res_029f90e1"
+    }
+  ]
+}

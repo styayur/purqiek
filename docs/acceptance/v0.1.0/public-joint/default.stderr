@@ -1,0 +1,5 @@
+[warning] BUNDLE_SENSITIVE_URL: Resource "res_029f90e1" contains a URL with credentials or a sensitive query parameter. Its URL is not copied into generated calendars.
+[info] BUNDLE_UNREAD_RESOURCES: 2 resource(s) have no accessible content; their calendar data is not part of this import.
+[warning] BUNDLE_CANDIDATE_EXCLUDED: Candidate "evt_09ba3f49" excluded from ICS: no start time.
+[warning] BUNDLE_CANDIDATE_EXCLUDED: Candidate "evt_94ad41da" excluded from ICS: no start time.
+ICS not written: import reports LOSSY. Pass --allow-lossy to write with declared exclusions.

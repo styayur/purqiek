@@ -2,32 +2,110 @@
   "project": "purqiek",
   "version": "0.1.0",
   "codename": "Genesis",
-  "status": "PENDING",
-  "checkedAt": null,
+  "status": "VERIFIED",
+  "checkedAt": "2026-12-11T16:33:20.483Z",
   "repository": {
-    "url": null,
-    "visibility": null,
-    "defaultBranch": null,
-    "releaseCommit": null
+    "url": "https://github.com/styayur/purqiek",
+    "visibility": "public",
+    "defaultBranch": "main",
+    "releaseCommit": "b054ad3bf1ba5a0b83b76616d30acffe1c106675"
   },
   "tag": {
     "name": "v0.1.0",
-    "annotated": null,
-    "targetCommit": null
+    "annotated": true,
+    "targetCommit": "b054ad3bf1ba5a0b83b76616d30acffe1c106675"
   },
-  "ci": { "workflow": null, "status": "NOT_TESTED", "runUrl": null },
-  "codeql": { "status": "NOT_TESTED", "runUrl": null },
-  "pages": { "url": null, "status": "NOT_TESTED" },
+  "ci": {
+    "workflow": "CI",
+    "status": "PASS",
+    "runUrl": "https://github.com/styayur/purqiek/actions/runs/48825552185"
+  },
+  "codeql": {
+    "status": "PASS",
+    "runUrl": "https://github.com/styayur/purqiek/actions/runs/48825552286"
+  },
+  "pages": {
+    "url": "https://styayur.github.io/purqiek/",
+    "status": "PASS",
+    "httpStatus": 200,
+    "deployedCommit": "65e1af6bc9cd2931d6298fd73bb63eb045f19b63",
+    "note": "site/ is unchanged between the deployed commit and the tagged release commit"
+  },
   "release": {
-    "url": null,
-    "draft": null,
-    "prerelease": null,
-    "assets": []
+    "url": "https://github.com/styayur/purqiek/releases/tag/v0.1.0",
+    "draft": false,
+    "prerelease": false,
+    "workflowRunUrl": "https://github.com/styayur/purqiek/actions/runs/48825802120",
+    "assets": [
+      {
+        "name": "purqiek-extension-v0.1.0.zip",
+        "bytes": 31538,
+        "sha256": "bb7ea175271cfabb1693946c247cbb92e749b93ba28ef9cc6b1d59c8b78f086d"
+      },
+      {
+        "name": "purqiek-website-v0.1.0.zip",
+        "bytes": 7757,
+        "sha256": "b90e5e2f4ffe838353a927de6f266f2c8626a810ce71b3690f697d364589c9f5"
+      }
+    ]
   },
-  "redownload": { "status": "NOT_TESTED", "checks": [] },
-  "onlineSite": { "status": "NOT_TESTED", "url": null },
-  "onlineE2e": { "status": "NOT_TESTED", "tests": 0 },
-  "unpackedInstallFromAsset": { "status": "NOT_TESTED" },
-  "jointInterchange": { "status": "NOT_TESTED", "artifactSource": "public release assets" },
-  "verdict": "PENDING"
+  "redownload": {
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "sha256sums",
+        "status": "PASS",
+        "detail": "both assets match the published SHA256SUMS.txt"
+      },
+      {
+        "name": "extension-bytes",
+        "status": "PASS",
+        "detail": "12 entries and all file bytes equal the dist/extension build"
+      },
+      {
+        "name": "manifest",
+        "status": "PASS",
+        "detail": "version 0.1.0; permissions activeTab, scripting, storage, sidePanel; host_permissions []"
+      },
+      {
+        "name": "unpacked-load",
+        "status": "PASS",
+        "detail": "loaded in Playwright Chromium; popup and side panel render; scan refused honestly; 0 HTTP(S) requests"
+      }
+    ]
+  },
+  "onlineSite": {
+    "status": "PASS",
+    "url": "https://styayur.github.io/purqiek/",
+    "httpStatus": 200,
+    "playwright": "1 test passed with PURQIEK_BASE_URL"
+  },
+  "onlineE2e": {
+    "status": "PASS",
+    "tests": 1,
+    "detail": "online site test; the extension pipeline uses the disclosed E2E harness build because Chromium automation cannot grant activeTab"
+  },
+  "unpackedInstallFromAsset": {
+    "status": "PASS",
+    "detail": "downloaded ZIP extracted and loaded; no store listing"
+  },
+  "jointInterchange": {
+    "status": "PASS",
+    "artifactSource": "Fresh export from the tagged revision E2E harness, imported with the re-downloaded public Zakruor CLI; independent Python icalendar validation.",
+    "evidence": "public-joint/",
+    "bundleSha256": "345854f071a0bdaa90a48847fe104ad23e2b94b21108cc1b37291b259c789927",
+    "purqiekIcsSha256": "7d3ae97438b39f1e860428b0509786a471d62e0950556d9d283b4627d03a1c00",
+    "zakruorIcsSha256": "5926df7910d95e82c920770ba2e5eaebeb8d6b977002072250b0228e2b1778dc",
+    "checks": "18/18 PASS",
+    "defaultImport": {
+      "exitCode": 3,
+      "icsWritten": false
+    },
+    "allowLossyImport": {
+      "status": "LOSSY",
+      "included": 8,
+      "excluded": 2
+    }
+  },
+  "verdict": "RELEASED_WITH_DECLARED_LIMITATIONS"
 }

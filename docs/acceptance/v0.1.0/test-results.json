@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-12-11T16:15:50.418Z",
-  "revision": "working tree before first commit",
+  "revision": "b054ad3bf1ba5a0b83b76616d30acffe1c106675",
   "gates": [
     {
       "gate": "typecheck",
@@ -77,20 +77,38 @@
     {
       "gate": "public-ci",
       "command": "GitHub Actions",
-      "status": "NOT_TESTED",
-      "detail": "Not published yet"
+      "status": "PASS",
+      "detail": "CI run 48825552185 success on the release commit"
     },
     {
       "gate": "public-pages",
       "command": "HTTPS fetch",
-      "status": "NOT_TESTED",
-      "detail": "Not published yet"
+      "status": "PASS",
+      "detail": "https://styayur.github.io/purqiek/ HTTP 200; online Playwright test passes"
     },
     {
       "gate": "public-release-assets",
       "command": "gh release download + SHA-256",
-      "status": "NOT_TESTED",
-      "detail": "Not published yet"
+      "status": "PASS",
+      "detail": "re-downloaded; SHA256SUMS verified; extension bytes match build and load unpacked"
+    },
+    {
+      "gate": "public-codeql",
+      "command": "CodeQL workflow",
+      "status": "PASS",
+      "detail": "run 48825552286 success"
+    },
+    {
+      "gate": "online-site-e2e",
+      "command": "PURQIEK_BASE_URL=https://styayur.github.io/purqiek/ npx playwright test e2e/site.spec.ts",
+      "status": "PASS",
+      "detail": "1 test"
+    },
+    {
+      "gate": "public-joint-interchange",
+      "command": "public Zakruor CLI import-discovery + Python icalendar",
+      "status": "PASS",
+      "detail": "18/18 checks"
     }
   ],
   "joint": {

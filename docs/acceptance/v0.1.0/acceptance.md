@@ -1,6 +1,6 @@
 # Purqiek 0.1.0 “Genesis” — Acceptance
 
-Status: local gates PASS; public release verification pending.
+Status: released with declared limitations; public verification PASS.
 
 ## Environment
 
@@ -27,9 +27,13 @@ Status: local gates PASS; public release verification pending.
 | Dependency audit | PASS | `npm audit --audit-level=high`, 0 vulnerabilities |
 | Joint interchange with Zakruor | PASS | `joint-interchange.json` |
 | Edge smoke test | NOT_TESTED | Edge not installed |
-| Public CI / CodeQL | NOT_TESTED | Not published yet |
-| Public Pages | NOT_TESTED | Not published yet |
-| Public release asset re-download | NOT_TESTED | Not published yet |
+| Public CI | PASS | run 48825552185 on `b054ad3` |
+| Public CodeQL | PASS | run 48825552286 |
+| Public Pages | PASS | https://styayur.github.io/purqiek/ (HTTP 200) |
+| Public release and asset re-download | PASS | `SHA256SUMS.txt` verified; extension bytes match build |
+| Downloaded extension load | PASS | unpacked in Chromium; honest refusal; 0 requests |
+| Online Playwright site test | PASS | `PURQIEK_BASE_URL` run |
+| Public joint interchange | PASS | public Zakruor CLI, 18/18 checks |
 
 ## E2E coverage and harness disclosure
 
@@ -84,6 +88,38 @@ independent Python `icalendar` parser validated:
 
 Evidence: `joint-interchange.json` and `joint/`.
 
+### Public re-verification
+
+The joint check was repeated after publication with the re-downloaded public
+Zakruor CLI and a fresh export from the tagged revision's E2E harness:
+
+- Bundle SHA-256 `345854f0…`, 7 resources, 10 candidates, 2 originals.
+- Default import exited 3 with no ICS; `--allow-lossy` produced 8 events and
+  declared 2 `MISSING_START` exclusions.
+- The independent Python `icalendar` cross-check passed 18/18 checks,
+  including UID/start/status equality, byte-verified originals, redaction, and
+  the undefined `Custom/Office` wall time.
+
+Evidence: `public-joint/`.
+
+## Public verification
+
+- Repository: https://github.com/styayur/purqiek (public, branch `main`).
+- Annotated tag `v0.1.0` targets
+  `b054ad3bf1ba5a0b83b76616d30acffe1c106675`.
+- CI, CodeQL, and the Pages deployment succeed; the deployed site commit
+  differs only in test files from the tag, with `site/` unchanged.
+- Release https://github.com/styayur/purqiek/releases/tag/v0.1.0 is published,
+  not a draft and not a prerelease.
+- Re-downloaded assets match `SHA256SUMS.txt`. The extracted extension is
+  byte-identical to the build (12 files), reports version 0.1.0, carries only
+  `activeTab`, `scripting`, `storage`, `sidePanel` and zero host permissions.
+- The downloaded extension loads unpacked in Playwright Chromium: popup and
+  side panel render, a scan is refused honestly, and no HTTP(S) request is
+  made. Chromium automation cannot grant `activeTab`, so the collection
+  pipeline remains verified through the disclosed E2E harness build.
+- Playwright passed the online site test against the Pages URL.
+
 ## Artifacts
 
 | File | SHA-256 | Bytes |
@@ -103,15 +139,17 @@ No memory or long-run claim is made.
 ## Limitations and unexecuted checks
 
 - Edge behavior is NOT_TESTED.
-- Public CI, CodeQL, Pages, release assets, and online E2E are NOT_TESTED until
-  publication.
-- The extension is not distributed through a browser store.
+- The extension is not distributed through a browser store; installation is
+  unpacked.
+- Chromium automation cannot grant `activeTab`, so the collection pipeline is
+  verified with the disclosed E2E harness build, not the release manifest.
 - Recurrence is not expanded; cross-origin and `webcal://` resources are not
   fetched.
 
 ## Verdict
 
-Local acceptance: **PASS with declared limitations**.
-Public release: **PENDING** until repositories, CI, Pages, tag, and assets are
-published and re-verified. This document will be updated with the final
-verdict and public URLs after verification.
+Public release: **RELEASED_WITH_DECLARED_LIMITATIONS**.
+
+All local and public gates above ran in this revision. The release is complete
+and re-verified; Edge, store distribution, and the listed scope limits remain
+declared limitations, not failures.

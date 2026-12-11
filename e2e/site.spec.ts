@@ -3,13 +3,17 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 test("static site renders offline with no remote requests", async ({ page }) => {
+  const onlineBase = process.env.PURQIEK_BASE_URL?.trim();
+  const allowedOrigin = onlineBase ? new URL(onlineBase).origin : null;
   const external: string[] = [];
   page.on("request", (request) => {
     const url = request.url();
-    if (!/^(file|data|blob):/.test(url)) external.push(url);
+    if (/^(file|data|blob):/.test(url)) return;
+    if (allowedOrigin && new URL(url).origin === allowedOrigin) return;
+    external.push(url);
   });
 
-  const indexUrl = pathToFileURL(resolve(import.meta.dirname, "../site/index.html")).href;
+  const indexUrl = onlineBase ?? pathToFileURL(resolve(import.meta.dirname, "../site/index.html")).href;
   await page.goto(indexUrl);
   await expect(page).toHaveTitle(/Purqiek/);
   await expect(page.locator("html")).toHaveAttribute("data-version", "0.1.0");

@@ -1,0 +1,139 @@
+{
+  "bundle": {
+    "file": "purqiek-bundle.json",
+    "sha256": "345854f071a0bdaa90a48847fe104ad23e2b94b21108cc1b37291b259c789927",
+    "bytes": 12612,
+    "schema": "purqiek-discovery/1",
+    "eventCandidates": 10
+  },
+  "ics": {
+    "purqiek": {
+      "file": "purqiek-events.ics",
+      "sha256": "e8a5db6177121344a852053330206d3649b3791b33d610aa712a501d3db1b000",
+      "events": 8
+    },
+    "zakruor": {
+      "file": "zakruor-from-bundle.ics",
+      "sha256": "35e4ec784747ce30efe38ca1809bc43cff88333f44097478328b2a6f5772e9bd",
+      "events": 8
+    }
+  },
+  "originals": [
+    {
+      "resourceId": "res_3c344ffe",
+      "sha256": "614d17826ea0c1b2bfa1d4575b924389aff2303b582fbe0cbf1c44215fdbdacf",
+      "bytes": 625
+    },
+    {
+      "resourceId": "res_cf8cec83",
+      "sha256": "484e6e22e9100574c1f2126011f5f0270a67d866a779eeb52cb52ad71ab8453f",
+      "bytes": 145
+    }
+  ],
+  "importStatus": "LOSSY",
+  "excluded": [
+    {
+      "id": "evt_09ba3f49",
+      "code": "MISSING_START",
+      "reason": "Candidate has no start time."
+    },
+    {
+      "id": "evt_94ad41da",
+      "code": "MISSING_START",
+      "reason": "Candidate has no start time."
+    }
+  ],
+  "checks": [
+    {
+      "name": "original-sha-res_3c344ffe",
+      "status": "PASS",
+      "detail": "614d17826ea0c1b2bfa1d4575b924389aff2303b582fbe0cbf1c44215fdbdacf / 614d17826ea0c1b2bfa1d4575b924389aff2303b582fbe0cbf1c44215fdbdacf"
+    },
+    {
+      "name": "original-matches-fixture-res_3c344ffe",
+      "status": "PASS",
+      "detail": "625 bytes vs 625 bytes"
+    },
+    {
+      "name": "original-sha-res_cf8cec83",
+      "status": "PASS",
+      "detail": "484e6e22e9100574c1f2126011f5f0270a67d866a779eeb52cb52ad71ab8453f / 484e6e22e9100574c1f2126011f5f0270a67d866a779eeb52cb52ad71ab8453f"
+    },
+    {
+      "name": "original-present",
+      "status": "PASS",
+      "detail": "2 original(s)"
+    },
+    {
+      "name": "no-sensitive-token-leak",
+      "status": "PASS",
+      "detail": "none"
+    },
+    {
+      "name": "sensitive-url-redacted",
+      "status": "PASS",
+      "detail": "token=redacted present"
+    },
+    {
+      "name": "cross-origin-not-fetched",
+      "status": "PASS",
+      "detail": "remote resource remains unread"
+    },
+    {
+      "name": "event-count",
+      "status": "PASS",
+      "detail": "8 / 8"
+    },
+    {
+      "name": "uid-set-equal",
+      "status": "PASS",
+      "detail": "equal"
+    },
+    {
+      "name": "start-kinds-equal",
+      "status": "PASS",
+      "detail": "each start matches"
+    },
+    {
+      "name": "status-equal",
+      "status": "PASS",
+      "detail": "each status matches"
+    },
+    {
+      "name": "cancelled-preserved",
+      "status": "PASS",
+      "detail": "{'start': ('instant', '2026-09-22T12:00:00+00:00'), 'status': 'CANCELLED'}"
+    },
+    {
+      "name": "ambiguous-zone-not-invented",
+      "status": "PASS",
+      "detail": "{'start': ('zoned-wall', 'Custom/Office', '2026-09-23T09:00:00'), 'status': None}"
+    },
+    {
+      "name": "candidate-count",
+      "status": "PASS",
+      "detail": "10"
+    },
+    {
+      "name": "included-plus-excluded",
+      "status": "PASS",
+      "detail": "8+2"
+    },
+    {
+      "name": "exclusion-reasons",
+      "status": "PASS",
+      "detail": "[{\"id\": \"evt_09ba3f49\", \"code\": \"MISSING_START\", \"reason\": \"Candidate has no start time.\"}, {\"id\": \"evt_94ad41da\", \"code\": \"MISSING_START\", \"reason\": \"Candidate has no start time.\"}]"
+    },
+    {
+      "name": "unread-resources-reported",
+      "status": "PASS",
+      "detail": "BUNDLE_UNREAD_RESOURCES"
+    },
+    {
+      "name": "sensitive-url-warning",
+      "status": "PASS",
+      "detail": "BUNDLE_SENSITIVE_URL"
+    }
+  ],
+  "verdict": "PASS"
+}
