@@ -1,20 +1,38 @@
 import { expect, test } from "@playwright/test";
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { inflateRawSync } from "node:zlib";
 import { launchExtension, openSidePanel } from "./helpers.js";
 
 const releaseDir = resolve(process.cwd(), "release");
 
 function extract(zip: string) {
   const destination = mkdtempSync(join(tmpdir(), "purqiek-zip-"));
-  execFileSync(
-    "powershell.exe",
-    ["-NoProfile", "-NonInteractive", "-Command", `Expand-Archive -LiteralPath '${zip}' -DestinationPath '${destination}' -Force`],
-    { stdio: "pipe" },
-  );
+  const buffer = readFileSync(zip);
+  const eocd = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (eocd < 0) throw new Error(`ZIP end-of-central-directory not found: ${zip}`);
+  const count = buffer.readUInt16LE(eocd + 10);
+  let central = buffer.readUInt32LE(eocd + 16);
+  for (let index = 0; index < count; index += 1) {
+    if (buffer.readUInt32LE(central) !== 0x02014b50) throw new Error(`Invalid central directory: ${zip}`);
+    const method = buffer.readUInt16LE(central + 10);
+    const compressedSize = buffer.readUInt32LE(central + 20);
+    const nameLength = buffer.readUInt16LE(central + 28);
+    const extraLength = buffer.readUInt16LE(central + 30);
+    const commentLength = buffer.readUInt16LE(central + 32);
+    const localOffset = buffer.readUInt32LE(central + 42);
+    const name = buffer.subarray(central + 46, central + 46 + nameLength).toString("utf8");
+    const localNameLength = buffer.readUInt16LE(localOffset + 26);
+    const localExtraLength = buffer.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    const raw = buffer.subarray(dataStart, dataStart + compressedSize);
+    const target = resolve(destination, name);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, method === 8 ? inflateRawSync(raw) : raw);
+    central += 46 + nameLength + extraLength + commentLength;
+  }
   return destination;
 }
 
