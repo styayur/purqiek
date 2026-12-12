@@ -36,7 +36,7 @@ describe("bounded calendar reads", () => {
     const read = await fetchCalendar(url, page, budget);
     expect(read.bytes).toEqual(bytes);
     expect(request).toHaveBeenCalledWith(url, expect.objectContaining({
-      credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store",
+      credentials: "omit", redirect: "manual", referrerPolicy: "no-referrer", cache: "no-store",
     }));
     expect(budget).toEqual({ remaining: MAX_SCAN_BYTES - bytes.length, attempts: 1 });
   });
@@ -50,6 +50,38 @@ describe("bounded calendar reads", () => {
     expect(skipFetch(url, page, { ...budget, attempts: 5 })).toBe("FETCH_COUNT_LIMIT");
     expect(skipFetch(url, page, { ...budget, remaining: 0 })).toBe("SCAN_BYTE_LIMIT");
     expect(request).not.toHaveBeenCalled();
+  });
+
+  it("flags a cross-origin target for user grant and records the final URL", async () => {
+    const none = stub([bytes]);
+    await expect(fetchCalendar("https://other.org/feed.ics", page, { remaining: MAX_SCAN_BYTES, attempts: 0 }))
+      .rejects.toThrow("CROSS_ORIGIN_NOT_FETCHED");
+    expect(none.request).not.toHaveBeenCalled();
+
+    const granted = stub([bytes], {}, "https://other.org/feed.ics");
+    const policy = vi.fn().mockResolvedValue(true);
+    const read = await fetchCalendar("https://other.org/feed.ics", page, { remaining: MAX_SCAN_BYTES, attempts: 0 }, policy);
+    expect(policy).toHaveBeenCalledOnce();
+    expect(read.text).toContain("BEGIN:VCALENDAR");
+    expect(read.meta.finalUrl).toBe("https://other.org/feed.ics");
+    expect(read.meta.mediaType).toBe("text/calendar");
+
+    const denied = stub([bytes], {}, "https://other.org/feed.ics");
+    await expect(fetchCalendar("https://other.org/feed.ics", page, { remaining: MAX_SCAN_BYTES, attempts: 0 }, vi.fn().mockResolvedValue(false)))
+      .rejects.toThrow("CROSS_ORIGIN_NOT_FETCHED");
+    expect(denied.request).not.toHaveBeenCalled();
+  });
+
+  it("refuses opaque redirects and opaque responses without reading a body", async () => {
+    const redirect = new Response(null, { status: 302 });
+    Object.defineProperty(redirect, "type", { value: "opaqueredirect" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(redirect));
+    await expect(fetchCalendar(url, page, { remaining: MAX_SCAN_BYTES, attempts: 0 })).rejects.toThrow("REDIRECT_REFUSED");
+
+    const opaque = new Response(null, { status: 200 });
+    Object.defineProperty(opaque, "type", { value: "opaque" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(opaque));
+    await expect(fetchCalendar(url, page, { remaining: MAX_SCAN_BYTES, attempts: 0 })).rejects.toThrow("OPAQUE_RESPONSE_BLOCKED");
   });
 
   it("rejects headers and final URL before pulling any bytes", async () => {

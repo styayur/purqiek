@@ -1,12 +1,13 @@
-import type { CollectionSummary, ScanSummary } from "../shared/messages.js";
-import type { OriginalVersion, ScanPayload, StoredEvent, StoredResource, VersionInfo } from "../shared/types.js";
+import type { CollectionSummary, FetchResourceResult, ScanSummary } from "../shared/messages.js";
+import type { FetchFailure, GrantRecord, OriginalVersion, ScanPayload, StoredEvent, StoredResource, VersionInfo } from "../shared/types.js";
+import { digestId } from "../detectors/ids.js";
 import { mergeScan, remapOriginals, type StoredCollection } from "./merge.js";
 import { migrateV1 } from "./migrate.js";
 import { sanitizeMetadata } from "../shared/url.js";
 
 const DB_NAME = "purqiek";
-const DB_VERSION = 2;
-const ALL = ["resources", "events", "versions", "bytes", "meta", "unlinked"];
+const DB_VERSION = 3;
+const ALL = ["resources", "events", "versions", "bytes", "meta", "unlinked", "grants"];
 const LAST_SCAN = "lastScan";
 const MAX_BUNDLE_BYTES = 16 * 1024 * 1024;
 let cached: Promise<IDBDatabase> | null = null;
@@ -21,9 +22,10 @@ export function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains("resources")) db.createObjectStore("resources", { keyPath: "identityKey" });
       if (!db.objectStoreNames.contains("events")) db.createObjectStore("events", { keyPath: "identityKey" });
       if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "key" });
-      db.createObjectStore("versions", { keyPath: "id" });
-      db.createObjectStore("bytes", { keyPath: "id" });
-      db.createObjectStore("unlinked", { keyPath: "identityKey" });
+      if (!db.objectStoreNames.contains("versions")) db.createObjectStore("versions", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("bytes")) db.createObjectStore("bytes", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("unlinked")) db.createObjectStore("unlinked", { keyPath: "identityKey" });
+      if (!db.objectStoreNames.contains("grants")) db.createObjectStore("grants", { keyPath: "origin" });
       if (event.oldVersion === 1) migrateV1(request.transaction!);
     };
     request.onsuccess = () => {
@@ -130,8 +132,9 @@ export function loadVersion(id: string): Promise<OriginalVersion> {
 
 export function loadSnapshot(includeCurrent = false) {
   return transaction(ALL, "readonly", async (tx) => {
-    const [rows, versions, unlinked] = await Promise.all([
+    const [rows, versions, unlinked, grants] = await Promise.all([
       collection(tx), result<VersionInfo[]>(tx.objectStore("versions").getAll()), result(tx.objectStore("unlinked").count()),
+      result<GrantRecord[]>(tx.objectStore("grants").getAll()),
     ]);
     const originals: OriginalVersion[] = [];
     if (includeCurrent) {
@@ -148,7 +151,67 @@ export function loadSnapshot(includeCurrent = false) {
         originals.push(await withBytes(tx, version));
       }
     }
-    return { ...rows, versions, originals, unlinked };
+    return { ...rows, versions, originals, unlinked, grants };
+  });
+}
+
+async function findResource(tx: IDBTransaction, id: string): Promise<StoredResource | undefined> {
+  const rows = await result<StoredResource[]>(tx.objectStore("resources").getAll());
+  return rows.find((resource) => resource.id === id);
+}
+
+export function loadResource(id: string): Promise<StoredResource | undefined> {
+  return transaction(["resources"], "readonly", (tx) => findResource(tx, id));
+}
+
+export function loadGrant(origin: string): Promise<GrantRecord | undefined> {
+  return transaction(["grants"], "readonly", (tx) => result<GrantRecord | undefined>(tx.objectStore("grants").get(origin)));
+}
+
+export function setGrant(record: GrantRecord): Promise<void> {
+  return transaction(["grants"], "readwrite", async (tx) => {
+    await result(tx.objectStore("grants").put(record));
+  });
+}
+
+export function removeGrant(origin: string): Promise<void> {
+  return transaction(["grants"], "readwrite", async (tx) => {
+    await result(tx.objectStore("grants").delete(origin));
+  });
+}
+
+export function recordFetchFailure(resourceId: string, failure: FetchFailure): Promise<void> {
+  return transaction(["resources"], "readwrite", async (tx) => {
+    const resource = await findResource(tx, resourceId);
+    if (!resource) return;
+    tx.objectStore("resources").put({ ...resource, lastFailure: failure });
+  });
+}
+
+export function commitFetch(
+  resource: StoredResource, original: OriginalVersion, meta: { finalUrl: string; mediaType?: string; declaredLength?: number }, now: string,
+): Promise<FetchResourceResult> {
+  return transaction(ALL, "readwrite", async (tx) => {
+    const stored = await findResource(tx, resource.id);
+    if (!stored) throw new Error("MISSING_RESOURCE");
+    const versionId = `org_${digestId(JSON.stringify([stored.id, original.captureKind, original.sha256]))}`;
+    const versionStore = tx.objectStore("versions");
+    const existing = await result<VersionInfo | undefined>(versionStore.get(versionId));
+    const version: VersionInfo = { ...original, id: versionId };
+    if (!existing) tx.objectStore("bytes").add({ id: versionId, data: original.data });
+    versionStore.put(existing ? { ...existing, lastSeen: now } : version);
+    const diagnostics = stored.diagnosticCodes?.filter((code) => code !== "CROSS_ORIGIN_NOT_FETCHED");
+    const updated: StoredResource = {
+      ...stored,
+      currentVersionId: versionId, sha256: version.sha256, size: version.size,
+      contentAccess: "read", contentType: "text/calendar", fetchedAt: now,
+      finalUrl: meta.finalUrl, mediaType: meta.mediaType, declaredLength: meta.declaredLength,
+    };
+    delete updated.lastFailure;
+    if (diagnostics?.length) updated.diagnosticCodes = diagnostics;
+    else delete updated.diagnosticCodes;
+    tx.objectStore("resources").put(updated);
+    return { resourceId: stored.id, fetched: true, sha256: version.sha256, size: version.size, finalUrl: meta.finalUrl };
   });
 }
 

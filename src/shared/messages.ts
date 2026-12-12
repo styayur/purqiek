@@ -1,3 +1,5 @@
+import { isValidOriginPattern } from "./permissions.js";
+
 export interface ScanSummary {
   pageUrl: string;
   pageTitle: string;
@@ -25,6 +27,22 @@ export interface FilePayload {
   base64: string;
 }
 
+export interface FetchResourceResult {
+  resourceId: string;
+  fetched: boolean;
+  sha256?: string;
+  size?: number;
+  finalUrl?: string;
+}
+
+export interface GrantResult {
+  granted: boolean;
+}
+
+export interface RevokeResult {
+  revoked: boolean;
+}
+
 export type ExtensionRequest =
   | { type: "scan" }
   | { type: "get-collection" }
@@ -32,6 +50,9 @@ export type ExtensionRequest =
   | { type: "export-events" }
   | { type: "export-feeds" }
   | { type: "export-original"; versionId: string; confirmed: true }
+  | { type: "fetch-resource"; resourceId: string }
+  | { type: "grant-origin"; pattern: string }
+  | { type: "revoke-origin"; pattern: string }
   | { type: "clear" };
 
 export type ExtensionResponse<T = unknown> = { ok: true; data: T } | { ok: false; error: string };
@@ -53,6 +74,14 @@ export function permittedRequest(
   }
   if (message.type === "export-bundle") {
     return count === 1 || (count === 2 && "includeOriginals" in message && typeof message.includeOriginals === "boolean");
+  }
+  if (message.type === "fetch-resource") {
+    return count === 2 && "resourceId" in message && typeof message.resourceId === "string" &&
+      /^res_[a-f\d]{64}$/.test(message.resourceId);
+  }
+  if (message.type === "grant-origin" || message.type === "revoke-origin") {
+    return count === 2 && "pattern" in message && typeof message.pattern === "string" &&
+      isValidOriginPattern(message.pattern);
   }
   return count === 1 && (message.type === "export-events" || message.type === "export-feeds" || message.type === "clear");
 }

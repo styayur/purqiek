@@ -1,6 +1,6 @@
 import { VERSION, DISCOVERY_SCHEMA } from "../shared/version.js";
-import type { CollectionSummary, ExtensionResponse, FilePayload, ScanSummary } from "../shared/messages.js";
-import type { VersionInfo, StoredEvent, StoredResource } from "../shared/types.js";
+import type { CollectionSummary, ExtensionResponse, FetchResourceResult, FilePayload, GrantResult, RevokeResult, ScanSummary } from "../shared/messages.js";
+import type { GrantRecord, VersionInfo, StoredEvent, StoredResource } from "../shared/types.js";
 import { loadSnapshot } from "../storage/db.js";
 import { buildEventsIcs } from "../export/event-ics.js";
 import { buildFeedList } from "../export/feed-list.js";
@@ -113,7 +113,79 @@ function versionButton(version: VersionInfo, current: boolean): HTMLElement {
   ]);
 }
 
-function resourceRows(resources: StoredResource[], originals: Map<string, VersionInfo[]>): HTMLTableRowElement[] {
+async function grantAndFetch(resource: StoredResource, pattern: string): Promise<void> {
+  setStatus(`Requesting access to ${pattern.slice(0, -2)}…`);
+  let granted = false;
+  try {
+    granted = await chrome.permissions.request({ origins: [pattern] });
+  } catch {
+    setStatus("The permission prompt is unavailable.", true);
+    return;
+  }
+  if (!granted) {
+    setStatus(`Access to ${pattern.slice(0, -2)} was not granted.`, true);
+    return;
+  }
+  const response = await send<GrantResult>({ type: "grant-origin", pattern });
+  if (!response.ok) {
+    setStatus(response.error, true);
+    return;
+  }
+  await fetchResource(resource);
+}
+
+async function fetchResource(resource: StoredResource): Promise<void> {
+  const response = await send<FetchResourceResult>({ type: "fetch-resource", resourceId: resource.id });
+  if (!response.ok) {
+    setStatus(response.error, true);
+    return;
+  }
+  const sha = response.data.sha256?.slice(0, 16);
+  setStatus(`Archived "${resource.title ?? "resource"}": ${response.data.size} bytes${sha ? ` · sha256 ${sha}…` : ""}.`);
+}
+
+async function revokeAccess(pattern: string): Promise<void> {
+  const response = await send<RevokeResult>({ type: "revoke-origin", pattern });
+  setStatus(response.ok ? "Origin access revoked. Archived copies stay in the collection." : response.error, !response.ok);
+}
+
+function grantControls(resource: StoredResource, grantedOrigins: Set<string>): HTMLElement | null {
+  const source = resource.sourceUrl;
+  if (!source || resource.sensitiveUrl || !/^https?:\/\//i.test(source)) return null;
+  if (!["not-read", "error", "inaccessible", "awaiting-permission"].includes(resource.contentAccess)) return null;
+  let origin: string;
+  try {
+    origin = new URL(source).origin;
+  } catch {
+    return null;
+  }
+  let pageOrigin: string | null = null;
+  try {
+    pageOrigin = new URL(resource.pageUrl).origin;
+  } catch {
+    pageOrigin = null;
+  }
+  const pattern = `${origin}/*`;
+  const granted = grantedOrigins.has(origin);
+  const controls = element("div", { className: "row" });
+  if (granted || pageOrigin === origin) {
+    const fetchNow = element("button", { className: "small", text: "Fetch now", attrs: { type: "button" } });
+    fetchNow.addEventListener("click", () => void fetchResource(resource));
+    controls.append(fetchNow);
+  }
+  if (granted) {
+    const revoke = element("button", { className: "small danger", text: "Revoke access", attrs: { type: "button" } });
+    revoke.addEventListener("click", () => void revokeAccess(pattern));
+    controls.append(revoke);
+  } else if (pageOrigin !== origin) {
+    const grant = element("button", { className: "small", text: "Grant access", attrs: { type: "button" } });
+    grant.addEventListener("click", () => void grantAndFetch(resource, pattern));
+    controls.append(grant);
+  }
+  return controls;
+}
+
+function resourceRows(resources: StoredResource[], originals: Map<string, VersionInfo[]>, grantedOrigins: Set<string>): HTMLTableRowElement[] {
   return resources.map((resource) => {
     const title = element("div", {}, [
       element("div", { text: resource.title ?? "(untitled resource)" }),
@@ -142,6 +214,8 @@ function resourceRows(resources: StoredResource[], originals: Map<string, Versio
     } else {
       actions.append(element("span", { className: "muted", text: "no stored bytes" }));
     }
+    const controls = grantControls(resource, grantedOrigins);
+    if (controls) actions.append(controls);
     return row([title, access, source, actions]);
   });
 }
@@ -238,6 +312,7 @@ async function render(): Promise<void> {
   let events: StoredEvent[] = [];
   let originals: VersionInfo[] = [];
   let unlinked = 0;
+  let grants: GrantRecord[] = [];
   try {
     const collection = await loadSnapshot();
     if (requested !== revision) return;
@@ -245,6 +320,7 @@ async function render(): Promise<void> {
     events = collection.events;
     originals = collection.versions;
     unlinked = collection.unlinked;
+    grants = collection.grants;
   } catch {
     if (requested === revision) view.replaceChildren(notice("Collection unavailable. Close other Purqiek views and retry.", "bad"));
     return;
@@ -266,7 +342,7 @@ async function render(): Promise<void> {
     nodes.push(empty("Nothing collected yet. Open a public page with an event listing and use “Scan this page”."));
   } else if (activeTab === "resources") {
     nodes.push(notice(`${resources.length} resources across ${new Set(resources.map((resource) => resource.pageUrl)).size} pages. Links marked not-read were discovered but not downloaded.`));
-    nodes.push(table(["Resource", "Access", "Source & coverage", "Actions"], resourceRows(resources, originalByResource)));
+    nodes.push(table(["Resource", "Access", "Source & coverage", "Actions"], resourceRows(resources, originalByResource, new Set(grants.map((grant) => grant.origin)))));
   } else if (activeTab === "events") {
     const conflicts = events.filter((event) => event.conflict).length;
     nodes.push(notice(`${events.length} event candidates.${conflicts > 0 ? ` ${conflicts} preserved conflict versions.` : ""} Times are shown exactly as found; nothing is normalized to UTC.`));

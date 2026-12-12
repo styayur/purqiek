@@ -10,20 +10,36 @@ export interface FetchBudget {
   attempts: number;
 }
 
+export interface FetchMeta {
+  finalUrl: string;
+  mediaType?: string;
+  declaredLength?: number;
+}
+
 export class FetchError extends Error {
-  constructor(readonly code: string) {
+  constructor(readonly code: string, readonly httpStatus?: number) {
     super(code);
   }
 }
 
-export function skipFetch(url: string, pageUrl: string, budget: FetchBudget): string | undefined {
+export function isRetryable(code: string): boolean {
+  return code === "FETCH_FAILED" || code === "FETCH_TIMEOUT" || /^HTTP_(429|5\d\d)$/.test(code);
+}
+
+/** Sensitive, protocol and budget gates shared by the scan path and the manual path. */
+export function precheckFetch(url: string, budget: FetchBudget): string | undefined {
   if (isSensitiveUrl(url)) return "SENSITIVE_URL_NOT_FETCHED";
   const target = new URL(url);
   if (target.protocol === "webcal:") return "WEBCAL_NOT_FETCHED";
   if (!/^https?:$/.test(target.protocol)) return "UNSUPPORTED_PROTOCOL";
-  if (!URL.canParse(pageUrl) || target.origin !== new URL(pageUrl).origin) return "CROSS_ORIGIN_NOT_FETCHED";
   if (budget.attempts >= MAX_FETCHES_PER_SCAN) return "FETCH_COUNT_LIMIT";
   if (budget.remaining <= 0) return "SCAN_BYTE_LIMIT";
+}
+
+export function skipFetch(url: string, pageUrl: string, budget: FetchBudget): string | undefined {
+  const skip = precheckFetch(url, budget);
+  if (skip) return skip;
+  if (!URL.canParse(pageUrl) || new URL(url).origin !== new URL(pageUrl).origin) return "CROSS_ORIGIN_NOT_FETCHED";
 }
 
 function checkSize(size: number, budget: FetchBudget): void {
@@ -57,9 +73,14 @@ async function readBody(response: Response, budget: FetchBudget): Promise<Uint8A
   return bytes.slice(0, size);
 }
 
-export async function fetchCalendar(url: string, pageUrl: string, budget: FetchBudget) {
-  const skip = skipFetch(url, pageUrl, budget);
+export async function fetchCalendar(url: string, pageUrl: string, budget: FetchBudget, originAllowed?: (target: URL) => Promise<boolean>) {
+  const skip = precheckFetch(url, budget);
   if (skip) throw new FetchError(skip);
+  const target = new URL(url);
+  if (!URL.canParse(pageUrl)) throw new FetchError("CROSS_ORIGIN_NOT_FETCHED");
+  if (target.origin !== new URL(pageUrl).origin && !(await originAllowed?.(target))) {
+    throw new FetchError("CROSS_ORIGIN_NOT_FETCHED");
+  }
   budget.attempts++;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -67,18 +88,23 @@ export async function fetchCalendar(url: string, pageUrl: string, budget: FetchB
   try {
     response = await fetch(url, {
       credentials: "omit", cache: "no-store", signal: controller.signal,
-      redirect: "error", referrerPolicy: "no-referrer",
+      redirect: "manual", referrerPolicy: "no-referrer",
     });
-    if (response.redirected || response.url !== new URL(url).href) throw new FetchError("UNEXPECTED_FINAL_URL");
-    if (!response.ok) throw new FetchError("HTTP_" + response.status);
+    if (response.type === "opaqueredirect") throw new FetchError("REDIRECT_REFUSED");
+    if (response.type === "opaque") throw new FetchError("OPAQUE_RESPONSE_BLOCKED");
+    if (response.redirected || response.url !== target.href) throw new FetchError("UNEXPECTED_FINAL_URL");
+    if (!response.ok) throw new FetchError("HTTP_" + response.status, response.status);
     const type = response.headers.get("content-type") ?? "";
-    if (type.split(";")[0]!.trim().toLowerCase() !== "text/calendar") throw new FetchError("NOT_CALENDAR_MEDIA_TYPE");
+    const mediaType = type.split(";")[0]!.trim().toLowerCase();
+    if (mediaType !== "text/calendar") throw new FetchError("NOT_CALENDAR_MEDIA_TYPE");
     const charset = /;\s*charset\s*=\s*"?([^";\s]*)/i.exec(type);
     if (charset && !/^utf-?8$/i.test(charset[1]!)) throw new FetchError("UNSUPPORTED_CHARSET");
     const length = response.headers.get("content-length");
+    let declaredLength: number | undefined;
     if (length !== null) {
       if (!/^\d+$/.test(length)) throw new FetchError("INVALID_CONTENT_LENGTH");
-      checkSize(Number(length), budget);
+      declaredLength = Number(length);
+      checkSize(declaredLength, budget);
     }
     const bytes = await readBody(response, budget);
     let text: string;
@@ -90,7 +116,7 @@ export async function fetchCalendar(url: string, pageUrl: string, budget: FetchB
     if (!/^BEGIN:VCALENDAR\r?\n/i.test(text) || !/\r?\nEND:VCALENDAR(?:\r?\n)*$/i.test(text)) {
       throw new FetchError("NOT_A_CALENDAR");
     }
-    return { text, bytes };
+    return { text, bytes, meta: { finalUrl: response.url, mediaType, declaredLength } };
   } catch (error) {
     const timedOut = controller.signal.aborted;
     controller.abort();

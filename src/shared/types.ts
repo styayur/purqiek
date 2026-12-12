@@ -127,6 +127,13 @@ export interface ScanPayload {
   stats: ScanStats;
 }
 
+export interface FetchFailure {
+  code: string;
+  httpStatus?: number;
+  retryable: boolean;
+  at: string;
+}
+
 export interface StoredResource extends ResourceRecord {
   currentVersionId?: string;
   identityKey: string;
@@ -134,6 +141,15 @@ export interface StoredResource extends ResourceRecord {
   firstSeen: string;
   lastSeen: string;
   coverageRecord?: CoverageRecord;
+  finalUrl?: string;
+  mediaType?: string;
+  declaredLength?: number;
+  lastFailure?: FetchFailure;
+}
+
+export interface GrantRecord {
+  origin: string;
+  grantedAt: string;
 }
 
 export interface StoredEvent extends CandidateRecord {

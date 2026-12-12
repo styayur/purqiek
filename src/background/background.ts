@@ -1,5 +1,5 @@
 import type { CandidateRecord, OriginalVersion, ResourceRecord, ScanPayload } from "../shared/types.js";
-import { permittedRequest, type ExtensionRequest, type ExtensionResponse, type FilePayload } from "../shared/messages.js";
+import { permittedRequest, type ExtensionRequest, type ExtensionResponse, type FetchResourceResult, type FilePayload, type GrantResult, type RevokeResult } from "../shared/messages.js";
 import type { DetectContext, DetectionResult } from "../detectors/detect.js";
 import { parseIcsEvents } from "../detectors/embedded-ical.js";
 import { idFactory } from "../detectors/ids.js";
@@ -8,9 +8,13 @@ import { buildEventsIcs } from "../export/event-ics.js";
 import { buildFeedList } from "../export/feed-list.js";
 import { bytesToBase64, sha256Hex } from "../shared/bytes.js";
 import { sanitizeMetadata } from "../shared/url.js";
-import { clearAll, collectionSummary, commitScan, loadCollection, loadSnapshot, loadVersion } from "../storage/db.js";
+import { grantPattern } from "../shared/permissions.js";
+import {
+  clearAll, collectionSummary, commitFetch, commitScan, loadCollection, loadGrant, loadResource,
+  loadSnapshot, loadVersion, recordFetchFailure, removeGrant, setGrant,
+} from "../storage/db.js";
 import { DETECTOR_NAME, VERSION } from "../shared/version.js";
-import { fetchCalendar, FetchError, MAX_SCAN_BYTES, skipFetch } from "./fetch.js";
+import { fetchCalendar, FetchError, isRetryable, MAX_SCAN_BYTES, skipFetch } from "./fetch.js";
 
 class UserError extends Error {}
 
@@ -157,10 +161,67 @@ async function handleExport(message: Extract<ExtensionRequest, { type: `export-$
   return downloadText(buildFeedList(collection.resources).text, prefix + "feeds.txt", "text/plain");
 }
 
+async function originGranted(target: URL): Promise<boolean> {
+  const record = await loadGrant(target.origin);
+  if (!record) return false;
+  try {
+    return await chrome.permissions.contains({ origins: [`${target.origin}/*`] });
+  } catch {
+    return false;
+  }
+}
+
+async function handleFetchResource(resourceId: string): Promise<FetchResourceResult> {
+  const resource = await loadResource(resourceId);
+  if (!resource || !resource.sourceUrl || resource.sensitiveUrl) {
+    throw new UserError("This resource has no fetchable calendar URL.");
+  }
+  if (!grantPattern(resource.sourceUrl)) throw new UserError("Only HTTP(S) calendar links can be fetched.");
+  const now = new Date().toISOString();
+  const budget = { attempts: 0, remaining: MAX_SCAN_BYTES };
+  try {
+    const { bytes, meta } = await fetchCalendar(resource.sourceUrl, resource.pageUrl, budget, originGranted);
+    const original = { ...(await capture(resource.id, bytes, "http-response", now)), source: meta.finalUrl };
+    return await commitFetch(resource, original, meta, now);
+  } catch (error) {
+    if (error instanceof FetchError) {
+      await recordFetchFailure(resource.id, {
+        code: error.code, retryable: isRetryable(error.code),
+        ...(error.httpStatus !== undefined ? { httpStatus: error.httpStatus } : {}),
+        at: now,
+      });
+    }
+    throw error;
+  }
+}
+
+async function handleGrantOrigin(pattern: string): Promise<GrantResult> {
+  const origin = pattern.slice(0, -2);
+  try {
+    if (!(await chrome.permissions.contains({ origins: [pattern] }))) {
+      throw new UserError("Access to this origin was not granted.");
+    }
+  } catch (error) {
+    if (error instanceof UserError) throw error;
+    throw new UserError("Permission check failed. Grant access from the collection view and try again.");
+  }
+  await setGrant({ origin, grantedAt: new Date().toISOString() });
+  return { granted: true };
+}
+
+async function handleRevokeOrigin(pattern: string): Promise<RevokeResult> {
+  await chrome.permissions.remove({ origins: [pattern] }).catch(() => undefined);
+  await removeGrant(pattern.slice(0, -2));
+  return { revoked: true };
+}
+
 let writing = false;
 
 async function handleRequest(message: ExtensionRequest, windowId?: number) {
   if (message.type === "get-collection") return collectionSummary();
+  if (message.type === "fetch-resource") return handleFetchResource(message.resourceId);
+  if (message.type === "grant-origin") return handleGrantOrigin(message.pattern);
+  if (message.type === "revoke-origin") return handleRevokeOrigin(message.pattern);
   if (message.type !== "scan" && message.type !== "clear") return handleExport(message);
   if (writing) throw new UserError("A scan or clear is in progress. Try again after it finishes.");
   writing = true;
