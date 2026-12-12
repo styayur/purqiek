@@ -14,7 +14,7 @@ import type {
   TimeValue,
 } from "../shared/types.js";
 import { DETECTOR_NAME, VERSION } from "../shared/version.js";
-import { sanitizeUrl } from "../shared/url.js";
+import { sanitizeUrl, sanitizeMetadata, redactText } from "../shared/url.js";
 import { parseIcsEvents } from "./embedded-ical.js";
 import { idFactory } from "./ids.js";
 
@@ -39,6 +39,7 @@ const MAX_CANDIDATES = 500;
 const MAX_SNIPPET = 280;
 
 interface ResourceSeed {
+  identity?: string;
   resourceType: ResourceType;
   detectionMethod: DetectionMethod;
   title?: string;
@@ -74,7 +75,8 @@ class Collector {
   constructor(readonly context: DetectContext) {}
 
   addResource(seed: ResourceSeed): ResourceRecord {
-    const id = this.nextResourceId(`${seed.detectionMethod}|${seed.sourceUrl ?? ""}|${seed.title ?? ""}|${this.resources.length}`);
+    if (this.resources.length >= MAX_RESOURCES) throw new RangeError();
+    const id = this.nextResourceId(seed.identity ?? JSON.stringify(["page", this.context.pageUrl, seed.detectionMethod]));
     const coverageId = this.nextCoverageId(id);
     const resource: ResourceRecord = {
       id,
@@ -98,6 +100,8 @@ class Collector {
   addCandidate(
     resource: ResourceRecord,
     fields: {
+      fields?: CandidateRecord["fields"];
+      end?: TimeValue;
       uid?: string;
       recurrenceId?: string;
       title?: string;
@@ -108,8 +112,12 @@ class Collector {
     },
     evidence: { sourceKind: EvidenceSourceKind; selector?: string; jsonPath?: string; textSnippet?: string },
   ): CandidateRecord {
-    const evidenceId = this.nextEvidenceId(`${resource.id}:${this.candidates.length}`);
-    const id = this.nextCandidateId(`${resource.id}:${evidenceId}`);
+    if (this.candidates.length >= MAX_CANDIDATES) throw new RangeError();
+    const id = this.nextCandidateId(JSON.stringify([resource.id, fields]));
+    if (fields.uid && redactText(fields.uid) !== fields.uid) {
+      fields = { ...fields, uid: undefined, warnings: [...fields.warnings ?? [], "redacted-uid"] };
+    }
+    const evidenceId = this.nextEvidenceId(id);
     const candidate: CandidateRecord = {
       id,
       resourceId: resource.id,
@@ -119,9 +127,13 @@ class Collector {
       status: fields.status,
       warnings: fields.warnings ?? [],
     };
-    if (fields.uid) candidate.uid = fields.uid.slice(0, 400);
-    if (fields.recurrenceId) candidate.recurrenceId = fields.recurrenceId.slice(0, 400);
-    if (fields.title) candidate.title = fields.title.slice(0, 400);
+    if (fields.fields) candidate.fields = fields.fields;
+    if (fields.end) candidate.end = fields.end;
+    if (fields.uid && fields.uid.length > 500) candidate.warnings.push("unsupported-uid-length");
+    else if (fields.uid) candidate.uid = fields.uid;
+    if (fields.recurrenceId) candidate.recurrenceId = fields.recurrenceId.slice(0, 64);
+    if (fields.title && fields.title.length > 1000) candidate.warnings.push("title-truncated");
+    if (fields.title) candidate.title = fields.title.slice(0, 1000);
     if (fields.start) candidate.start = fields.start;
     this.candidates.push(candidate);
     const item: EvidenceItem = {
@@ -131,9 +143,9 @@ class Collector {
       sourceKind: evidence.sourceKind,
       pageUrl: this.context.pageUrl,
     };
-    if (evidence.selector) item.selector = evidence.selector;
+    if (evidence.selector) item.selector = redactText(evidence.selector).slice(0, 500);
     if (evidence.jsonPath) item.jsonPath = evidence.jsonPath;
-    if (evidence.textSnippet) item.textSnippet = evidence.textSnippet.slice(0, MAX_SNIPPET);
+    if (evidence.textSnippet) item.textSnippet = redactText(evidence.textSnippet).slice(0, MAX_SNIPPET);
     this.evidence.push(item);
     if (this.candidates.length >= MAX_CANDIDATES) this.stats.limitReached = true;
     return candidate;
@@ -196,8 +208,8 @@ function typeTokens(value: unknown): string[] {
 
 function isEventType(value: unknown): boolean {
   return typeTokens(value).some((token) => {
-    const lower = token.toLowerCase();
-    return lower === "event" || lower === "eventseries";
+    const name = token.replace(/^https?:\/\/schema\.org[/#]/i, "");
+    return /^(?:Event|MusicEvent|SportsEvent|BusinessEvent|EducationEvent|EventSeries)$/i.test(name);
   });
 }
 
@@ -207,165 +219,152 @@ function stringOf(value: unknown): string | undefined {
   return undefined;
 }
 
-interface FlattenedJsonLd {
-  events: Array<{ node: Record<string, unknown>; path: string }>;
-  broken: number;
-}
+const SCRIPT_LIMIT = 512 * 1024;
+const NODE_LIMIT = 10000;
+const DEPTH_LIMIT = 20;
+const JSON_TIME_MS = 150;
 
-function flattenJsonLd(root: unknown, path: string, out: FlattenedJsonLd, depth = 0): void {
-  if (depth > 8) {
-    out.broken += 1;
-    return;
-  }
-  if (Array.isArray(root)) {
-    root.forEach((item, index) => flattenJsonLd(item, `${path}[${index}]`, out, depth + 1));
-    return;
-  }
-  if (!isRecord(root)) return;
-  const graph = root["@graph"];
-  if (Array.isArray(graph)) graph.forEach((item, index) => flattenJsonLd(item, `${path}.@graph[${index}]`, out, depth + 1));
-  if (isEventType(root["@type"])) out.events.push({ node: root, path });
+function textField(value: unknown): string | undefined {
+  if (isRecord(value)) return stringOf(value.name) ?? stringOf(value.value) ?? stringOf(value["@id"]);
+  return stringOf(value);
 }
 
 function detectJsonLd(doc: Document, collector: Collector): void {
-  const scripts = Array.from(doc.querySelectorAll('script[type="application/ld+json"]'));
+  const scripts = doc.querySelectorAll('script[type="application/ld+json" i]');
   collector.stats.jsonLdScripts = scripts.length;
-  const found: Array<{ node: Record<string, unknown>; path: string }> = [];
-  let broken = 0;
-  for (const script of scripts) {
-    const text = script.textContent ?? "";
-    if (text.trim() === "") continue;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      broken += 1;
-      collector.warn("JSON_LD_PARSE_ERROR", "A JSON-LD block could not be parsed and was skipped.");
-      continue;
+  const found: Array<{ node: Record<string, unknown>; path: string; index: number }> = [];
+  let broken = 0, nodes = 0, bytes = 0;
+  const deadline = performance.now() + JSON_TIME_MS;
+  function visit(value: unknown, path: string, index: number, depth: number) {
+    if (++nodes > NODE_LIMIT || depth > DEPTH_LIMIT || found.length >= MAX_CANDIDATES ||
+        performance.now() > deadline) throw new RangeError();
+    if (!value || typeof value !== "object") return;
+    if (isRecord(value) && isEventType(value["@type"])) found.push({ node: value, path, index });
+    for (const [key, item] of Object.entries(value)) {
+      const next = Array.isArray(value) ? path + "[" + key + "]" : path + "." + key;
+      if (next.length > 480) throw new RangeError();
+      visit(item, next, index, depth + 1);
     }
-    const flattened: FlattenedJsonLd = { events: [], broken: 0 };
-    flattenJsonLd(parsed, "$", flattened);
-    broken += flattened.broken;
-    found.push(...flattened.events);
+  }
+  for (const [index, script] of scripts.entries()) {
+    const text = script.textContent ?? "";
+    try {
+      if (index >= 100 || text.length > SCRIPT_LIMIT || (bytes += new TextEncoder().encode(text).length) > 2 * SCRIPT_LIMIT ||
+          new TextEncoder().encode(text).length > SCRIPT_LIMIT || performance.now() > deadline) throw new RangeError();
+      if (text.trim()) visit(JSON.parse(text), "$", index, 0);
+    } catch (error) {
+      broken++;
+      if (error instanceof RangeError) {
+        collector.stats.limitReached = true;
+        collector.warn("JSON_LD_LIMIT", "Structured data exceeded the scan budget.");
+        if (index >= 100 || nodes > NODE_LIMIT || performance.now() > deadline) break;
+      } else collector.warn("JSON_LD_PARSE_ERROR", "A JSON-LD block could not be parsed and was skipped.");
+    }
   }
   collector.stats.jsonLdBroken = broken;
-  if (found.length === 0) return;
+  if (!found.length && !broken) return;
   const resource = collector.addResource({
-    resourceType: "structured-event-collection",
-    detectionMethod: "json-ld",
-    title: "JSON-LD events",
-    coverageScope: broken > 0 ? "partial" : "complete",
-    coverageBasis: "json-ld blocks on page",
-    contentAccess: "parsed",
+    resourceType: "structured-event-collection", detectionMethod: "json-ld", title: "JSON-LD events",
+    coverageScope: broken ? "partial" : "complete", coverageBasis: "JSON-LD blocks on page", contentAccess: "parsed",
   });
-  if (broken > 0) {
+  if (broken) {
     resource.warnings = ["json-ld-broken"];
-    collector.warn("JSON_LD_INCOMPLETE", "Some JSON-LD blocks were unreadable; structured-data coverage is partial.", resource.id);
+    collector.warn("JSON_LD_INCOMPLETE", "Some JSON-LD blocks were unreadable.", resource.id);
   }
-  for (const { node, path } of found) {
+  const known = new Set(["@id", "@context", "@type", "identifier", "name", "headline", "startDate", "endDate",
+    "eventStatus", "location", "url", "organizer", "description", "eventSchedule", "schedule", "recurrenceRule"]);
+  for (const { node, path, index } of found) {
+    const warnings: string[] = [];
+    const fields: Record<string, string> = {};
+    for (const key of ["location", "url", "organizer", "description"]) {
+      const value = textField(node[key]);
+      if (value && value.length <= 4096) fields[key] = value;
+      if (node[key] && (!fields[key] || typeof node[key] !== "string")) warnings.push("partial-" + key);
+    }
+    const schedule = node.eventSchedule ?? node.schedule ?? node.recurrenceRule;
+    if (schedule !== undefined) {
+      warnings.push("unsupported-schedule");
+      try {
+        const encoded = JSON.stringify(schedule);
+        if (encoded.length <= 4096) fields.schedule = encoded;
+      } catch { warnings.push("schedule-truncated"); }
+    }
+    if (Object.keys(node).some(key => !known.has(key))) warnings.push("additional-json-ld-fields");
+    const uid = stringOf(node["@id"]) ?? textField(node.identifier);
+    const title = stringOf(node.name) ?? stringOf(node.headline);
     const start = parseIsoTime(node.startDate);
-    const warnings = [...new Set([start.warning].filter((value): value is string => Boolean(value)))];
-    const uid = stringOf(node["@id"]) ?? stringOf(node.identifier);
+    const end = parseIsoTime(node.endDate);
+    if (start.warning) warnings.push(start.warning);
+    if (node.endDate !== undefined && !end.time) warnings.push("invalid-end");
     if (!uid) warnings.push("missing-uid");
     if (!start.time) warnings.push("missing-start");
     const status = eventStatusFromSchema(node.eventStatus);
-    collector.addCandidate(
-      resource,
-      {
-        uid,
-        title: stringOf(node.name) ?? stringOf(node.headline),
-        start: start.time,
-        timeSemantics: start.semantics,
-        status: start.time ? status : status === "cancelled" ? "cancelled" : "incomplete",
-        warnings,
-      },
-      { sourceKind: "json-ld", jsonPath: `${path}.startDate`, textSnippet: JSON.stringify(node) },
-    );
+    collector.addCandidate(resource, {
+      uid, title, fields, start: start.time, end: end.time, timeSemantics: start.semantics,
+      status: start.time || status === "cancelled" ? status : "incomplete", warnings,
+    }, { sourceKind: "json-ld", selector: "script[type='application/ld+json'][" + index + "]",
+      jsonPath: path + ".startDate", textSnippet: title });
   }
 }
 
-const VALUE_PROPS = ["content", "datetime", "value"];
-
-function attributeValue(element: Element | null): string | undefined {
-  if (!element) return undefined;
-  for (const prop of VALUE_PROPS) {
+function attributeValue(element: Element): string | undefined {
+  for (const prop of ["content", "datetime", "value", "href", "src", "data", "title", "alt"]) {
     const raw = element.getAttribute(prop);
-    if (raw && raw.trim() !== "") return raw.trim();
+    if (raw?.trim()) return raw.trim();
   }
-  const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
-  return text === "" ? undefined : text;
+  return elementText(element);
 }
 
-function propertySelector(name: string): string {
-  return `[itemprop~="${name}"]`;
-}
-
-function hasEventScope(element: Element): boolean {
-  const itemtype = (element.getAttribute("itemtype") ?? "").toLowerCase();
-  return itemtype.split(/\s+/).some((token) => token.endsWith("/event") || token.endsWith("#event"));
-}
-
-function detectMicrodata(doc: Document, collector: Collector): void {
-  const scopes = Array.from(doc.querySelectorAll("[itemscope]")).filter(hasEventScope);
-  if (scopes.length === 0) return;
+function detectMarkup(doc: Document, collector: Collector, micro: boolean): void {
+  const boundary = micro ? "[itemscope]" : ".h-event";
+  const scopes = Array.from(doc.querySelectorAll(boundary)).filter(scope => !micro || isEventType(scope.getAttribute("itemtype")));
+  if (!scopes.length) return;
   const resource = collector.addResource({
-    resourceType: "structured-event-collection",
-    detectionMethod: "microdata",
-    title: "Microdata events",
-    coverageScope: "complete",
-    coverageBasis: "microdata items on page",
-    contentAccess: "parsed",
+    resourceType: "structured-event-collection", detectionMethod: micro ? "microdata" : "microformats",
+    title: micro ? "Microdata events" : "h-event microformats", contentAccess: "parsed",
+    coverageScope: "complete", coverageBasis: micro ? "microdata event scopes" : "h-event roots",
   });
   for (const [index, scope] of scopes.entries()) {
-    const start = parseIsoTime(attributeValue(scope.querySelector(propertySelector("startDate"))));
-    const warnings = [...new Set([start.warning].filter((value): value is string => Boolean(value)))];
-    const uid = attributeValue(scope.querySelector(propertySelector("identifier")));
+    const refs = micro ? (scope.getAttribute("itemref") ?? "").split(/\s+/).filter(Boolean).slice(0, 64)
+      .map(id => doc.getElementById(id)).filter((el): el is HTMLElement => !!el) : [];
+    function get(prop: string, mf: string): string | undefined {
+      const selector = micro ? '[itemprop~="' + prop + '"]' : "." + mf;
+      for (const root of [scope, ...refs]) {
+        const choices = root !== scope && root.matches(selector) ? [root] : root.querySelectorAll(selector);
+        for (const element of choices) {
+          const owner = element.parentElement?.closest(boundary);
+          if (root === scope ? owner !== scope : owner && owner !== scope && owner !== root) continue;
+          if (element.matches(boundary) && (micro ? isEventType(element.getAttribute("itemtype")) : true)) continue;
+          if (!micro) {
+            const parts = Array.from(element.querySelectorAll(".value, .value-title"))
+              .filter(part => part.closest(boundary) === scope).map(attributeValue).filter(Boolean);
+            if (parts.length) return parts.join(mf.startsWith("dt-") && parts.length === 2 && !parts[0]?.includes("T") ? "T" : "");
+          }
+          const nested = element.matches("[itemscope],.h-card,.h-adr") ?
+            element.querySelector(micro ? '[itemprop~="name"]' : ".p-name") : null;
+          return attributeValue(nested ?? element);
+        }
+      }
+      return undefined;
+    }
+    const uid = get("identifier", "u-uid") ?? (micro ? scope.getAttribute("itemid") ?? undefined : undefined);
+    const start = parseIsoTime(get("startDate", "dt-start"));
+    const end = parseIsoTime(get("endDate", "dt-end"));
+    const warnings: string[] = [];
     if (!uid) warnings.push("missing-uid");
     if (!start.time) warnings.push("missing-start");
-    collector.addCandidate(
-      resource,
-      {
-        uid,
-        title: attributeValue(scope.querySelector(propertySelector("name"))),
-        start: start.time,
-        timeSemantics: start.semantics,
-        status: start.time ? "unknown" : "incomplete",
-        warnings,
-      },
-      { sourceKind: "microdata", selector: `[itemscope][itemtype$="/Event"]:nth-of-type(${index + 1})` },
-    );
-  }
-}
-
-function detectHEvent(doc: Document, collector: Collector): void {
-  const scopes = Array.from(doc.querySelectorAll('[class~="h-event"]'));
-  if (scopes.length === 0) return;
-  const resource = collector.addResource({
-    resourceType: "structured-event-collection",
-    detectionMethod: "microformats",
-    title: "h-event microformats",
-    coverageScope: "complete",
-    coverageBasis: "h-event roots on page",
-    contentAccess: "parsed",
-  });
-  for (const [index, scope] of scopes.entries()) {
-    const start = parseIsoTime(attributeValue(scope.querySelector('[class~="dt-start"]')));
-    const warnings = [...new Set([start.warning].filter((value): value is string => Boolean(value)))];
-    const uid = attributeValue(scope.querySelector('[class~="u-uid"]'));
-    if (!uid) warnings.push("missing-uid");
-    if (!start.time) warnings.push("missing-start");
-    collector.addCandidate(
-      resource,
-      {
-        uid,
-        title: attributeValue(scope.querySelector('[class~="p-name"]')),
-        start: start.time,
-        timeSemantics: start.semantics,
-        status: start.time ? "unknown" : "incomplete",
-        warnings,
-      },
-      { sourceKind: "microformats", selector: `.h-event:nth-of-type(${index + 1})` },
-    );
+    if (start.warning) warnings.push(start.warning);
+    if (end.warning) warnings.push("invalid-end");
+    const fields: Record<string, string> = {};
+    for (const [name, mf] of [["location", "p-location"], ["description", "p-summary"], ["url", "u-url"], ["organizer", "p-organizer"]] as const) {
+      const value = get(name, mf);
+      if (value && value.length <= 4096) fields[name] = value;
+      else if (value) warnings.push("field-truncated");
+    }
+    collector.addCandidate(resource, {
+      uid, title: get("name", "p-name"), start: start.time, end: end.time, fields,
+      timeSemantics: start.semantics, status: start.time ? eventStatusFromSchema(get("eventStatus", "p-status")) : "incomplete", warnings,
+    }, { sourceKind: micro ? "microdata" : "microformats", selector: scope.id ? "#" + scope.id : boundary + "[" + index + "]" });
   }
 }
 
@@ -378,9 +377,7 @@ function looksLikeCalendarLink(href: string, type: string | undefined): boolean 
 function linkKind(href: string): "http" | "webcal" | null {
   const lower = href.trim().toLowerCase();
   if (lower.startsWith("webcal://")) return "webcal";
-  if (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("/") || lower.startsWith("./") || lower.startsWith("../")) {
-    return "http";
-  }
+  if (!/^[a-z][a-z\d+.-]*:/i.test(lower) || /^https?:\/\//.test(lower)) return "http";
   return null;
 }
 
@@ -410,7 +407,7 @@ function detectLinks(doc: Document, collector: Collector, seen: Set<string>): vo
     if (kind === "http" && !looksLikeCalendarLink(rawHref, type)) continue;
     let absolute: string;
     try {
-      absolute = new URL(rawHref, collector.context.pageUrl).toString();
+      absolute = new URL(rawHref, /^https?:/.test(doc.baseURI) ? doc.baseURI : collector.context.pageUrl).toString();
     } catch {
       continue;
     }
@@ -419,8 +416,9 @@ function detectLinks(doc: Document, collector: Collector, seen: Set<string>): vo
     seen.add(absolute);
     const detectionMethod: DetectionMethod = kind === "webcal" ? "webcal-link" : isLink ? "alternate-link" : "link";
     const sanitized = sanitizeUrl(absolute);
-    const title = elementText(element) ?? (isLink ? "Calendar feed link" : undefined);
+    const title = redactText(elementText(element) ?? "") || (isLink ? "Calendar feed link" : undefined);
     const resource = collector.addResource({
+      identity: JSON.stringify(["url", absolute]),
       resourceType: "calendar-file",
       detectionMethod,
       title,
@@ -445,10 +443,19 @@ function detectLinks(doc: Document, collector: Collector, seen: Set<string>): vo
 
 function detectEmbeddedCalendar(doc: Document, collector: Collector): void {
   const candidates = Array.from(doc.querySelectorAll("pre, code, script"));
+  let remaining = 8 * 1024 * 1024;
   const blocks: Array<{ element: Element; text: string; ordinal: number }> = [];
   for (const [ordinal, element] of candidates.entries()) {
-    const text = (element.textContent ?? "").trim();
-    if (/^BEGIN:VCALENDAR/i.test(text)) blocks.push({ element, text, ordinal });
+    const text = element.textContent ?? "";
+    if (!/^\s*BEGIN:VCALENDAR/i.test(text)) continue;
+    const size = text.length > 2 * 1024 * 1024 ? Infinity : new TextEncoder().encode(text).length;
+    if (size > 2 * 1024 * 1024 || size > remaining || blocks.length >= MAX_RESOURCES) {
+      collector.stats.limitReached = true;
+      collector.warn("DOM_ARCHIVE_LIMIT", "Embedded calendar exceeds the snapshot budget.");
+      break;
+    }
+    remaining -= size;
+    blocks.push({ element, text, ordinal });
   }
   if (blocks.length === 0) return;
   const seenText = new Set<string>();
@@ -456,6 +463,7 @@ function detectEmbeddedCalendar(doc: Document, collector: Collector): void {
     if (seenText.has(block.text)) continue;
     seenText.add(block.text);
     const resource = collector.addResource({
+      identity: JSON.stringify(["inline", block.text]),
       resourceType: "embedded-calendar",
       detectionMethod: "embedded-ical",
       title: "Embedded VCALENDAR",
@@ -464,7 +472,10 @@ function detectEmbeddedCalendar(doc: Document, collector: Collector): void {
       contentAccess: "parsed",
       contentType: "text/calendar",
     });
-    const parsed = parseIcsEvents(block.text);
+    const issues: string[] = [];
+    const parsed = parseIcsEvents(block.text.trim(), issues);
+    if (!parsed.length || issues.length) collector.coverage[collector.coverage.length - 1]!.scope = "partial";
+    for (const code of issues) collector.warn(code, "Calendar coverage is incomplete.", resource.id);
     collector.embedded.push({ resourceId: resource.id, text: block.text });
     if (parsed.length === 0) {
       resource.warnings = ["no-events-parsed"];
@@ -480,6 +491,8 @@ function detectEmbeddedCalendar(doc: Document, collector: Collector): void {
           recurrenceId: event.recurrenceId,
           title: event.summary,
           start: event.start,
+          end: event.end,
+          fields: event.fields,
           timeSemantics: event.semantics,
           status: event.status,
           warnings: event.warnings,
@@ -496,8 +509,8 @@ export function detectDocument(doc: Document, context: DetectContext): Detection
   const seenLinks = new Set<string>();
   const attempts: Array<[string, string, () => void]> = [
     ["JSON_LD_INTERNAL_ERROR", "JSON-LD detection failed.", () => detectJsonLd(doc, collector)],
-    ["MICRODATA_INTERNAL_ERROR", "Microdata detection failed.", () => detectMicrodata(doc, collector)],
-    ["MICROFORMATS_INTERNAL_ERROR", "h-event detection failed.", () => detectHEvent(doc, collector)],
+    ["MICRODATA_INTERNAL_ERROR", "Microdata detection failed.", () => detectMarkup(doc, collector, true)],
+    ["MICROFORMATS_INTERNAL_ERROR", "h-event detection failed.", () => detectMarkup(doc, collector, false)],
     ["LINK_INTERNAL_ERROR", "Link detection failed.", () => detectLinks(doc, collector, seenLinks)],
     ["EMBEDDED_CALENDAR_INTERNAL_ERROR", "Embedded calendar detection failed.", () => detectEmbeddedCalendar(doc, collector)],
   ];
@@ -505,9 +518,16 @@ export function detectDocument(doc: Document, context: DetectContext): Detection
     try {
       run();
     } catch (error) {
-      collector.warn(code, `${message} ${String((error as { message?: unknown }).message ?? error)}`);
+      if (error instanceof RangeError) {
+        collector.stats.limitReached = true;
+        collector.warn("SCAN_LIMIT", "Results were truncated at the collection limit.");
+        for (const coverage of collector.coverage) if (coverage.scope === "complete") coverage.scope = "partial";
+        break;
+      }
+      collector.warn(code, message);
     }
   }
+  if (collector.stats.limitReached) collector.warn("SCAN_PARTIAL", "A scan limit was reached. Results may be incomplete.");
   collector.stats.elementsScanned = doc.querySelectorAll("*").length;
-  return { payload: collector.toPayload(), embedded: collector.embedded };
+  return { payload: sanitizeMetadata(collector.toPayload()), embedded: collector.embedded };
 }
