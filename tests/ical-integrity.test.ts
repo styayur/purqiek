@@ -79,6 +79,46 @@ describe("bounded component scopes", () => {
 });
 
 describe("event time and recurrence projection", () => {
+  function zonedInterval(start: string, end: string, zone = fixture("ics/zone-new-york.ics").trim()) {
+    return inspect(feed.replace(/BEGIN:VTIMEZONE[\s\S]*?END:VTIMEZONE/, zone)
+      .replace("DTSTART;TZID=Custom/Office:20260923T090000",
+        "DTSTART;TZID=America/New_York:" + start + "\nDTEND;TZID=America/New_York:" + end));
+  }
+
+  it.each(["20240310T031500", "20240310T033000"])("omits a spring gap interval ending %s", end => {
+    const result = zonedInterval("20240310T023000", end);
+    expect(result.notes).toContain("ICS_PARTIAL_EVENT");
+    expect(result.events[3]?.warnings).toContain("unsupported-zoned-interval");
+    expect(result.included).toHaveLength(3);
+    expect(result.excluded.map(e => e.id)).toEqual(["evt_3"]);
+    expect(result.text).not.toContain("America/New_York");
+    const rechecked = run([{ ...result.events[3]!, warnings: [] }]);
+    expect(rechecked.excluded[0]?.code).toBe("UNSAFE_TIME");
+  });
+
+  it("keeps short intervals away from transitions and intervals longer than the full offset spread", () => {
+    expect(zonedInterval("20240310T015959", "20240310T030000").included).toHaveLength(4);
+    expect(zonedInterval("20240310T090000", "20240310T090001").included).toHaveLength(4);
+    expect(zonedInterval("20240317T023000", "20240317T023100").included).toHaveLength(4);
+    expect(inspect(feed.replace("20260923T090000", "20260923T090000\nDTEND;TZID=Custom/Office:20260923T090001")).included).toHaveLength(4);
+  });
+
+  it("checks explicit RDATE onsets and signed offsets precise to the second", () => {
+    const zone = fixture("ics/zone-new-york.ics").trim()
+      .replace("RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU", "RDATE:20240317T020000")
+      .replaceAll("-0400", "-045959");
+    expect(zonedInterval("20240317T020000", "20240317T020001", zone).included).toHaveLength(3);
+    expect(zonedInterval("20240317T020000", "20240317T020002", zone).included).toHaveLength(4);
+  });
+
+  it("checks the previous year's last weekday when a shift crosses New Year", () => {
+    const zone = fixture("ics/zone-new-york.ics").trim()
+      .replace("19700308T020000", "19701227T233000")
+      .replace("BYMONTH=3;BYDAY=2SU", "BYMONTH=12;BYDAY=-1SU");
+    expect(zonedInterval("20240101T001500", "20240101T003000", zone).included).toHaveLength(3);
+    expect(zonedInterval("20250101T001500", "20250101T003000", zone).included).toHaveLength(4);
+  });
+
   it.each([
     ["PT1H30M", "PT1H2S"], ["PT1H30M", "P1W2D"], ["PT1H30M", "PT0M"], ["PT1H30M", "P9999999999999999D"],
     ["DURATION:", "DURATION;VALUE=DATE:"], ["DURATION:", "DURATION;TZID=Invalid:"],

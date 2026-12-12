@@ -193,13 +193,34 @@ export function validTemporalProperty(p: IcsProperty, start: TimeValue, semantic
   });
 }
 
+// Use Gregorian field arithmetic only. These counts represent wall clocks, not instants.
+function wallSeconds(value: string): number {
+  const raw = value.replace(/[-:]/g, "");
+  const date = new Date(0);
+  date.setUTCFullYear(Number(raw.slice(0, 4)), Number(raw.slice(4, 6)) - 1, Number(raw.slice(6, 8)));
+  date.setUTCHours(Number(raw.slice(9, 11)), Number(raw.slice(11, 13)), Number(raw.slice(13, 15)));
+  return date.getTime() / 1000;
+}
+
+function annualOnset(year: number, rule: RegExpExecArray, clock: number): number {
+  const month = Number(rule[1]) - 1, ordinal = Number(rule[2]);
+  const date = new Date(0);
+  date.setUTCFullYear(year, ordinal > 0 ? month : month + 1, ordinal > 0 ? 1 : 0);
+  const direction = Math.sign(ordinal);
+  const delta = direction * (weekdays.indexOf(rule[3]!) - date.getUTCDay());
+  const days = (delta + 7) % 7 + (Math.abs(ordinal) - 1) * 7;
+  return date.getTime() / 1000 + direction * days * 86400 + clock;
+}
+
 // The extension carries validated observances verbatim. It never substitutes a host timezone.
-export function validatedZone(value: unknown, id: string, start?: TimeValue): string[] | null {
+export function validatedZone(value: unknown, id: string, start?: TimeValue, end?: TimeValue): string[] | null {
   if (typeof value !== "string" || value.length > 32768 || !id.trim() || id.length > 128 ||
       /[\x00-\x1F\x7F\\,;]/.test(id) || redactText(value) !== value) return null;
   const lines = value.split(/\r?\n/);
   if (lines[0] !== "BEGIN:VTIMEZONE" || lines.at(-1) !== "END:VTIMEZONE" || lines[1] !== "TZID:" + id) return null;
   const onsets = new Set<string>();
+  const offsets: number[] = [];
+  const rules: { rule: RegExpExecArray; first: number; clock: number }[] = [];
   let observance = "", earliest = "", onset = "", annual = "";
   const seen = new Set<string>();
   for (const line of lines.slice(2, -1)) {
@@ -217,21 +238,21 @@ export function validatedZone(value: unknown, id: string, start?: TimeValue): st
       if (annual) {
         const rule = /^FREQ=YEARLY;BYMONTH=([1-9]|1[012]);BYDAY=(-?[1-4])(MO|TU|WE|TH|FR|SA|SU)$/.exec(annual);
         if (!rule || Number(rule[1]) !== Number(onset.slice(4, 6))) return null;
-        const date = new Date(0);
-        const day = Number(onset.slice(6, 8));
-        date.setUTCFullYear(Number(onset.slice(0, 4)), Number(rule[1]) - 1, day);
-        if (weekdays[date.getUTCDay()] !== rule[3]) return null;
-        date.setUTCMonth(date.getUTCMonth() + 1, 0);
-        const occurrence = Number(rule[2]);
-        const index = occurrence > 0 ? day - 1 : date.getUTCDate() - day;
-        if (Math.floor(index / 7) + 1 !== Math.abs(occurrence)) return null;
+        const first = wallSeconds(onset);
+        const clock = (first % 86400 + 86400) % 86400;
+        if (annualOnset(Number(onset.slice(0, 4)), rule, clock) !== first) return null;
+        rules.push({ rule, first, clock });
       }
       observance = "";
       continue;
     }
     if (seen.has(p.name) && p.name !== "RDATE" && p.name !== "TZNAME") return null;
     seen.add(p.name);
-    if (/^TZOFFSET(FROM|TO)$/.test(p.name) && /^[+-](?:[01]\d|2[0-3])[0-5]\d(?:[0-5]\d)?$/.test(p.value) && !/^-0+$/.test(p.value)) continue;
+    if (/^TZOFFSET(FROM|TO)$/.test(p.name) && /^[+-](?:[01]\d|2[0-3])[0-5]\d(?:[0-5]\d)?$/.test(p.value) && !/^-0+$/.test(p.value)) {
+      const seconds = Number(p.value.slice(1, 3)) * 3600 + Number(p.value.slice(3, 5)) * 60 + Number(p.value.slice(5));
+      offsets.push(p.value[0] === "-" ? -seconds : seconds);
+      continue;
+    }
     if (p.name === "DTSTART" || p.name === "RDATE") {
       for (const date of p.name === "DTSTART" ? [p.value] : p.value.split(",")) {
         const parsed = isoFromDateTime(date);
@@ -247,6 +268,25 @@ export function validatedZone(value: unknown, id: string, start?: TimeValue): st
     return null;
   }
   if (observance || !earliest || start && earliest > start.value) return null;
+  if (start && end) {
+    const from = wallSeconds(start.value), to = wallSeconds(end.value);
+    const spread = Math.max(...offsets) - Math.min(...offsets);
+    if (!(to > from)) return null;
+    // A short interval is safe only if no supplied onset can separate its endpoints.
+    // Spread is under 48 hours, so this window intersects at most two calendar years.
+    if (to - from <= spread) {
+      const near = (time: number) => time >= from - spread && time <= to + spread;
+      for (const date of onsets) if (near(wallSeconds(date))) return null;
+      const firstYear = new Date((from - spread) * 1000).getUTCFullYear();
+      const lastYear = new Date((to + spread) * 1000).getUTCFullYear();
+      for (const { rule, first, clock } of rules) {
+        for (let year = firstYear; year <= lastYear; year++) {
+          const time = annualOnset(year, rule, clock);
+          if (time >= first && near(time)) return null;
+        }
+      }
+    }
+  }
   return lines;
 }
 
@@ -312,8 +352,11 @@ function readEvent(lines: string[], zones: Map<string, string>, incomplete: bool
   if (extra.length) fields.icalProperties = extra;
   if (start.time?.timezone) {
     const zone = zones.get(start.time.timezone);
-    if (zone && validatedZone(zone, start.time.timezone, start.time)) fields.vtimezone = zone;
-    else issues.add(zone === undefined ? "missing-vtimezone" : "invalid-vtimezone");
+    if (zone && validatedZone(zone, start.time.timezone, start.time, end.time)) fields.vtimezone = zone;
+    else if (zone && end.time && validatedZone(zone, start.time.timezone, start.time)) {
+      fields.vtimezone = zone;
+      issues.add("unsupported-zoned-interval");
+    } else issues.add(zone === undefined ? "missing-vtimezone" : "invalid-vtimezone");
   }
   const uid = first.get("UID")?.value;
   const recurrenceId = first.get("RECURRENCE-ID");

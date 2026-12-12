@@ -112,7 +112,7 @@ function compatible(time: TimeValue, event: StoredEvent): boolean {
 function zoneLines(event: StoredEvent): string[] | null {
   const id = event.start?.timezone;
   if (!id) return event.fields?.vtimezone === undefined ? [] : null;
-  return validatedZone(event.fields?.vtimezone, id, event.start);
+  return validatedZone(event.fields?.vtimezone, id, event.start, event.end);
 }
 
 function additionalLines(event: StoredEvent): string[] | null {
