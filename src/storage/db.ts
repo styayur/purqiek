@@ -1,13 +1,14 @@
 import type { CollectionSummary, FetchResourceResult, ScanSummary } from "../shared/messages.js";
-import type { FetchFailure, GrantRecord, OriginalVersion, ScanPayload, StoredEvent, StoredResource, VersionInfo } from "../shared/types.js";
+import type { FetchFailure, GrantRecord, OriginalVersion, RestoreRecord, ScanPayload, StoredEvent, StoredResource, VersionInfo } from "../shared/types.js";
 import { digestId } from "../detectors/ids.js";
 import { mergeScan, remapOriginals, type StoredCollection } from "./merge.js";
+import { planArchiveDeletion, planOrphanCleanup } from "./archive-cleanup.js";
 import { migrateV1 } from "./migrate.js";
 import { sanitizeMetadata } from "../shared/url.js";
 
 const DB_NAME = "purqiek";
 const DB_VERSION = 3;
-const ALL = ["resources", "events", "versions", "bytes", "meta", "unlinked", "grants"];
+const ALL = ["resources", "events", "versions", "bytes", "meta", "unlinked", "grants", "restores"];
 const LAST_SCAN = "lastScan";
 const MAX_BUNDLE_BYTES = 16 * 1024 * 1024;
 let cached: Promise<IDBDatabase> | null = null;
@@ -26,6 +27,7 @@ export function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains("bytes")) db.createObjectStore("bytes", { keyPath: "id" });
       if (!db.objectStoreNames.contains("unlinked")) db.createObjectStore("unlinked", { keyPath: "identityKey" });
       if (!db.objectStoreNames.contains("grants")) db.createObjectStore("grants", { keyPath: "origin" });
+      if (!db.objectStoreNames.contains("restores")) db.createObjectStore("restores", { keyPath: "id" });
       if (event.oldVersion === 1) migrateV1(request.transaction!);
     };
     request.onsuccess = () => {
@@ -132,9 +134,9 @@ export function loadVersion(id: string): Promise<OriginalVersion> {
 
 export function loadSnapshot(includeCurrent = false) {
   return transaction(ALL, "readonly", async (tx) => {
-    const [rows, versions, unlinked, grants] = await Promise.all([
+    const [rows, versions, unlinked, grants, restores] = await Promise.all([
       collection(tx), result<VersionInfo[]>(tx.objectStore("versions").getAll()), result(tx.objectStore("unlinked").count()),
-      result<GrantRecord[]>(tx.objectStore("grants").getAll()),
+      result<GrantRecord[]>(tx.objectStore("grants").getAll()), result<RestoreRecord[]>(tx.objectStore("restores").getAll()),
     ]);
     const originals: OriginalVersion[] = [];
     if (includeCurrent) {
@@ -151,7 +153,7 @@ export function loadSnapshot(includeCurrent = false) {
         originals.push(await withBytes(tx, version));
       }
     }
-    return { ...rows, versions, originals, unlinked, grants };
+    return { ...rows, versions, originals, unlinked, grants, restores };
   });
 }
 
@@ -193,6 +195,147 @@ export function recordWebcalOpen(resourceId: string): Promise<void> {
     const resource = await findResource(tx, resourceId);
     if (!resource || resource.detectionMethod !== "webcal-link") return;
     tx.objectStore("resources").put({ ...resource, webcalState: "can-open" });
+  });
+}
+
+export function restoreVersion(resourceId: string, versionId: string, now: string): Promise<RestoreRecord> {
+  return transaction(ALL, "readwrite", async (tx) => {
+    const resource = await findResource(tx, resourceId);
+    if (!resource) throw new Error("MISSING_RESOURCE");
+    const version = await result<VersionInfo | undefined>(tx.objectStore("versions").get(versionId));
+    if (!version || version.resourceId !== resource.id) throw new Error("MISSING_ARCHIVE_VERSION");
+    if (version.id === resource.currentVersionId) throw new Error("RESTORE_UNCHANGED");
+    const before = resource.currentVersionId ? resource.sha256 : undefined;
+    const record: RestoreRecord = {
+      id: `rst_${digestId(JSON.stringify([resourceId, resource.currentVersionId ?? "", versionId, now]))}`,
+      resourceId, toVersionId: versionId, after: version.sha256, at: now,
+      ...(before ? { fromVersionId: resource.currentVersionId!, before } : {}),
+    };
+    const restored: StoredResource = {
+      ...resource,
+      currentVersionId: version.id, sha256: version.sha256, size: version.size,
+      ...(resource.contentAccess === "error" || resource.contentAccess === "inaccessible"
+        ? { contentAccess: "read" as const } : {}),
+    };
+    delete restored.contentChangedAt;
+    tx.objectStore("resources").put(restored);
+    tx.objectStore("restores").put(record);
+    return record;
+  });
+}
+
+export function loadRestores(): Promise<RestoreRecord[]> {
+  return transaction(["restores"], "readonly", (tx) => result<RestoreRecord[]>(tx.objectStore("restores").getAll()));
+}
+
+export interface ArchiveStats {
+  resources: number;
+  events: number;
+  versions: number;
+  bytes: number;
+  restores: number;
+  orphanEvents: number;
+  orphanVersions: number;
+  orphanRestores: number;
+}
+
+export interface ArchiveOutcome {
+  removed: { resources: number; events: number; versions: number; restores: number };
+  stats: ArchiveStats;
+}
+
+function summarizeArchive(
+  removed: ArchiveOutcome["removed"],
+  resources: StoredResource[], events: StoredEvent[], versions: VersionInfo[], restores: RestoreRecord[],
+): ArchiveOutcome {
+  const plan = planOrphanCleanup(resources, events, versions, restores);
+  return {
+    removed,
+    stats: {
+      resources: resources.length, events: events.length, versions: versions.length,
+      bytes: versions.reduce((sum, version) => sum + (version.size ?? 0), 0), restores: restores.length,
+      orphanEvents: plan.eventKeys.length, orphanVersions: plan.versionIds.length, orphanRestores: plan.restoreIds.length,
+    },
+  };
+}
+
+interface ArchiveStore {
+  resources: StoredResource[];
+  events: StoredEvent[];
+  versions: VersionInfo[];
+  restores: RestoreRecord[];
+}
+
+async function readArchive(tx: IDBTransaction): Promise<ArchiveStore> {
+  const [resources, events, versions, restores] = await Promise.all([
+    result<StoredResource[]>(tx.objectStore("resources").getAll()),
+    result<StoredEvent[]>(tx.objectStore("events").getAll()),
+    result<VersionInfo[]>(tx.objectStore("versions").getAll()),
+    result<RestoreRecord[]>(tx.objectStore("restores").getAll()),
+  ]);
+  return { resources, events, versions, restores };
+}
+
+export function archiveStats(): Promise<ArchiveStats> {
+  return transaction(ALL, "readonly", async (tx) => {
+    const store = await readArchive(tx);
+    return summarizeArchive({ resources: 0, events: 0, versions: 0, restores: 0 },
+      store.resources, store.events, store.versions, store.restores).stats;
+  });
+}
+
+export function deleteResources(resourceIds: string[]): Promise<ArchiveOutcome> {
+  return transaction(ALL, "readwrite", async (tx) => {
+    const store = await readArchive(tx);
+    const plan = planArchiveDeletion(store.resources, store.events, store.versions, store.restores, resourceIds);
+    const resources = tx.objectStore("resources");
+    const events = tx.objectStore("events");
+    const versions = tx.objectStore("versions");
+    const bytes = tx.objectStore("bytes");
+    const restores = tx.objectStore("restores");
+    for (const key of plan.resourceKeys) await result(resources.delete(key));
+    for (const key of plan.eventKeys) await result(events.delete(key));
+    for (const id of plan.versionIds) {
+      await result(bytes.delete(id));
+      await result(versions.delete(id));
+    }
+    for (const id of plan.restoreIds) await result(restores.delete(id));
+    const gone = {
+      resourceKeys: new Set(plan.resourceKeys), eventKeys: new Set(plan.eventKeys),
+      versionIds: new Set(plan.versionIds), restoreIds: new Set(plan.restoreIds),
+    };
+    return summarizeArchive(
+      { resources: plan.resourceKeys.length, events: plan.eventKeys.length, versions: plan.versionIds.length, restores: plan.restoreIds.length },
+      store.resources.filter((row) => !gone.resourceKeys.has(row.identityKey)),
+      store.events.filter((row) => !gone.eventKeys.has(row.identityKey)),
+      store.versions.filter((row) => !gone.versionIds.has(row.id)),
+      store.restores.filter((row) => !gone.restoreIds.has(row.id)),
+    );
+  });
+}
+
+export function cleanupOrphans(): Promise<ArchiveOutcome> {
+  return transaction(ALL, "readwrite", async (tx) => {
+    const store = await readArchive(tx);
+    const plan = planOrphanCleanup(store.resources, store.events, store.versions, store.restores);
+    const events = tx.objectStore("events");
+    const versions = tx.objectStore("versions");
+    const bytes = tx.objectStore("bytes");
+    const restores = tx.objectStore("restores");
+    for (const key of plan.eventKeys) await result(events.delete(key));
+    for (const id of plan.versionIds) {
+      await result(bytes.delete(id));
+      await result(versions.delete(id));
+    }
+    for (const id of plan.restoreIds) await result(restores.delete(id));
+    const gone = { eventKeys: new Set(plan.eventKeys), versionIds: new Set(plan.versionIds), restoreIds: new Set(plan.restoreIds) };
+    return summarizeArchive(
+      { resources: 0, events: plan.eventKeys.length, versions: plan.versionIds.length, restores: plan.restoreIds.length },
+      store.resources,
+      store.events.filter((row) => !gone.eventKeys.has(row.identityKey)),
+      store.versions.filter((row) => !gone.versionIds.has(row.id)),
+      store.restores.filter((row) => !gone.restoreIds.has(row.id)),
+    );
   });
 }
 

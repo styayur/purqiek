@@ -1,17 +1,19 @@
 import type { CandidateRecord, OriginalVersion, ResourceRecord, ScanPayload } from "../shared/types.js";
-import { permittedRequest, type ExtensionRequest, type ExtensionResponse, type FetchResourceResult, type FilePayload, type GrantResult, type RevokeResult, type WebcalOpenResult } from "../shared/messages.js";
+import { permittedRequest, type ArchiveOutcomeResult, type ArchiveStatsResult, type ExtensionRequest, type ExtensionResponse, type FetchResourceResult, type FilePayload, type GrantResult, type RestoreResult, type RevokeResult, type WebcalOpenResult } from "../shared/messages.js";
 import type { DetectContext, DetectionResult } from "../detectors/detect.js";
 import { parseIcsEvents } from "../detectors/embedded-ical.js";
 import { idFactory } from "../detectors/ids.js";
 import { verifiedBundle, verifyOriginal } from "../export/discovery-bundle.js";
+import { selectCollection } from "../export/selection.js";
 import { buildEventsIcs } from "../export/event-ics.js";
 import { buildFeedList } from "../export/feed-list.js";
 import { bytesToBase64, sha256Hex } from "../shared/bytes.js";
 import { sanitizeMetadata } from "../shared/url.js";
 import { grantPattern } from "../shared/permissions.js";
 import {
-  clearAll, collectionSummary, commitFetch, commitScan, loadCollection, loadGrant, loadResource,
-  loadSnapshot, loadVersion, recordFetchFailure, recordWebcalOpen, removeGrant, setGrant,
+  archiveStats, cleanupOrphans, clearAll, collectionSummary, commitFetch, commitScan, deleteResources,
+  loadCollection, loadGrant, loadResource, loadSnapshot, loadVersion, recordFetchFailure, recordWebcalOpen,
+  removeGrant, restoreVersion, setGrant,
 } from "../storage/db.js";
 import { DETECTOR_NAME, VERSION } from "../shared/version.js";
 import { fetchCalendar, FetchError, isRetryable, MAX_SCAN_BYTES, skipFetch } from "./fetch.js";
@@ -149,7 +151,10 @@ async function handleExport(message: Extract<ExtensionRequest, { type: `export-$
   }
   if (message.type === "export-bundle") {
     const snapshot = await loadSnapshot(message.includeOriginals === true);
-    const bundle = await verifiedBundle({ ...snapshot, createdAt: now });
+    const selected = selectCollection({
+      resources: snapshot.resources, events: snapshot.events, originals: snapshot.originals,
+    }, message.selection);
+    const bundle = await verifiedBundle({ ...selected, createdAt: now });
     return downloadText(JSON.stringify(bundle, null, 2) + "\n", prefix + "discovery-bundle.json", "application/json");
   }
   const collection = await loadCollection();
@@ -225,12 +230,38 @@ async function handleOpenWebcal(resourceId: string): Promise<WebcalOpenResult> {
   return { resourceId, state: "can-open" };
 }
 
+async function handleRestoreVersion(resourceId: string, versionId: string): Promise<RestoreResult> {
+  const restore = await restoreVersion(resourceId, versionId, new Date().toISOString());
+  void chrome.runtime.sendMessage({ type: "collection-changed" }).catch(() => undefined);
+  return { resourceId, restore };
+}
+
+async function handleDeleteResources(resourceIds: string[]): Promise<ArchiveOutcomeResult> {
+  const outcome = await deleteResources(resourceIds);
+  void chrome.runtime.sendMessage({ type: "collection-changed" }).catch(() => undefined);
+  return outcome;
+}
+
+async function handleStorageUsage(): Promise<ArchiveStatsResult> {
+  return archiveStats();
+}
+
+async function handleCleanupOrphans(): Promise<ArchiveOutcomeResult> {
+  const outcome = await cleanupOrphans();
+  void chrome.runtime.sendMessage({ type: "collection-changed" }).catch(() => undefined);
+  return outcome;
+}
+
 let writing = false;
 
 async function handleRequest(message: ExtensionRequest, windowId?: number) {
   if (message.type === "get-collection") return collectionSummary();
   if (message.type === "fetch-resource") return handleFetchResource(message.resourceId);
   if (message.type === "open-webcal") return handleOpenWebcal(message.resourceId);
+  if (message.type === "restore-version") return handleRestoreVersion(message.resourceId, message.versionId);
+  if (message.type === "delete-resources") return handleDeleteResources(message.resourceIds);
+  if (message.type === "storage-usage") return handleStorageUsage();
+  if (message.type === "cleanup-orphans") return handleCleanupOrphans();
   if (message.type === "grant-origin") return handleGrantOrigin(message.pattern);
   if (message.type === "revoke-origin") return handleRevokeOrigin(message.pattern);
   if (message.type !== "scan" && message.type !== "clear") return handleExport(message);
@@ -254,6 +285,7 @@ function describeError(error: unknown): string {
     if (error.message === "DATABASE_UPGRADE_BLOCKED") return "Close other Purqiek views to finish upgrading the collection.";
     if (error.message === "BUNDLE_CAPTURE_LIMIT") return "Too many current captures. Export metadata and download originals individually.";
     if (error.message === "BUNDLE_RECORD_LIMIT") return "This collection exceeds the Discovery Bundle record limit.";
+    if (error.message === "RESTORE_UNCHANGED") return "That version is already the current one.";
     if (/^(?:INVALID_|MISSING_)/.test(error.message)) return "Integrity check failed. No file was written.";
   }
   return "The operation failed. Check local storage and try again.";

@@ -1,6 +1,6 @@
 import { VERSION, DISCOVERY_SCHEMA } from "../shared/version.js";
-import type { CollectionSummary, ExtensionResponse, FetchResourceResult, FilePayload, GrantResult, RevokeResult, ScanSummary, WebcalOpenResult } from "../shared/messages.js";
-import type { GrantRecord, VersionInfo, StoredEvent, StoredResource } from "../shared/types.js";
+import type { ArchiveOutcomeResult, ArchiveStatsResult, BundleSelection, CollectionSummary, ExtensionResponse, FetchResourceResult, FilePayload, GrantResult, RestoreResult, RevokeResult, ScanSummary, WebcalOpenResult } from "../shared/messages.js";
+import type { DetectionMethod, GrantRecord, RestoreRecord, VersionInfo, StoredEvent, StoredResource } from "../shared/types.js";
 import { loadSnapshot } from "../storage/db.js";
 import { buildEventsIcs } from "../export/event-ics.js";
 import { buildFeedList } from "../export/feed-list.js";
@@ -19,6 +19,9 @@ document.getElementById("version")!.textContent = `v${VERSION} · ${DISCOVERY_SC
 type Tab = keyof typeof tabs;
 let activeTab: Tab = "resources";
 let statusMessage: { text: string; error: boolean } | null = null;
+const selectedDomains = new Set<string>();
+const selectedMethods = new Set<DetectionMethod>();
+const selectedForDeletion = new Set<string>();
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -84,11 +87,14 @@ function savePayload(payload: FilePayload): void {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-async function exportRequest(type: "export-bundle" | "export-events" | "export-feeds" | "export-original", versionId?: string, includeOriginals = false): Promise<void> {
+async function exportRequest(
+  type: "export-bundle" | "export-events" | "export-feeds" | "export-original",
+  versionId?: string, includeOriginals = false, selection?: BundleSelection,
+): Promise<void> {
   try {
     if (type === "export-original" && !confirm("This unredacted capture may contain credentials and personal information. Download these bytes?")) return;
     const request = type === "export-original" ? { type, versionId, confirmed: true }
-      : type === "export-bundle" ? { type, includeOriginals } : { type };
+      : type === "export-bundle" ? (selection ? { type, includeOriginals, selection } : { type, includeOriginals }) : { type };
     const response = await send<FilePayload>(request);
     if (!response.ok) {
       setStatus(response.error, true);
@@ -101,13 +107,27 @@ async function exportRequest(type: "export-bundle" | "export-events" | "export-f
   }
 }
 
-function versionButton(version: VersionInfo, current: boolean): HTMLElement {
+async function restoreVersionTo(resource: StoredResource, version: VersionInfo): Promise<void> {
+  if (!confirm(`Mark "${resource.title ?? "resource"}" as captured by the selected version (SHA-256 ${version.sha256.slice(0, 16)}…)? History is kept and nothing is deleted.`)) return;
+  const response = await send<RestoreResult>({ type: "restore-version", resourceId: resource.id, versionId: version.id });
+  setStatus(response.ok
+    ? `Restored. Current capture is now SHA-256 ${response.data.restore.after.slice(0, 16)}…`
+    : response.error, !response.ok);
+}
+
+function versionButton(resource: StoredResource | undefined, version: VersionInfo, current: boolean): HTMLElement {
   const label = version.captureKind === "http-response" ? "HTTP response" :
     version.captureKind === "dom-text" ? "DOM text snapshot" : "Legacy bytes";
-  const button = element("button", { className: "small", text: `Download ${label}${current ? " (current)" : ""}` });
-  button.addEventListener("click", () => void exportRequest("export-original", version.id));
+  const download = element("button", { className: "small", text: `Download ${label}${current ? " (current)" : ""}` });
+  download.addEventListener("click", () => void exportRequest("export-original", version.id));
+  const controls = element("div", { className: "row" }, [download]);
+  if (resource && !current) {
+    const restore = element("button", { className: "small", text: "Restore as current" });
+    restore.addEventListener("click", () => void restoreVersionTo(resource, version));
+    controls.append(restore);
+  }
   return element("div", {}, [
-    button,
+    controls,
     element("div", { className: "muted", text: `${version.capturedAt ?? "Capture time unknown"} · ${version.size} bytes` }),
     element("div", { className: "muted mono", text: `SHA-256 ${version.sha256}` }),
   ]);
@@ -172,6 +192,25 @@ async function revokeAccess(pattern: string): Promise<void> {
   setStatus(response.ok ? "Origin access revoked. Archived copies stay in the collection." : response.error, !response.ok);
 }
 
+async function deleteSelectedResources(): Promise<void> {
+  if (selectedForDeletion.size === 0) return;
+  if (!confirm(`Delete ${selectedForDeletion.size} resource(s), their events and all stored originals? This cannot be undone.`)) return;
+  const response = await send<ArchiveOutcomeResult>({ type: "delete-resources", resourceIds: [...selectedForDeletion] });
+  if (!response.ok) {
+    setStatus(response.error, true);
+    return;
+  }
+  const { removed, stats } = response.data;
+  selectedForDeletion.clear();
+  setStatus(`Deleted ${removed.resources} resources, ${removed.events} events, ${removed.versions} versions. ${stats.resources} resources remain.`);
+}
+
+function usageLine(stats: ArchiveStatsResult): string {
+  const orphans = stats.orphanEvents + stats.orphanVersions + stats.orphanRestores;
+  return `${stats.resources} resources · ${stats.events} events · ${stats.versions} versions · ${stats.bytes} bytes stored` +
+    (orphans ? ` · ${orphans} orphaned record(s)` : "");
+}
+
 function grantControls(resource: StoredResource, grantedOrigins: Set<string>): HTMLElement | null {
   const source = resource.sourceUrl;
   if (!source || resource.sensitiveUrl || !/^https?:\/\//i.test(source)) return null;
@@ -210,9 +249,20 @@ function grantControls(resource: StoredResource, grantedOrigins: Set<string>): H
 
 function resourceRows(resources: StoredResource[], originals: Map<string, VersionInfo[]>, grantedOrigins: Set<string>): HTMLTableRowElement[] {
   return resources.map((resource) => {
+    const select = element("input", { attrs: { type: "checkbox", "aria-label": "Select for deletion", ...(selectedForDeletion.has(resource.id) ? { checked: "" } : {}) } });
+    select.addEventListener("change", () => {
+      if (selectedForDeletion.has(resource.id)) selectedForDeletion.delete(resource.id);
+      else selectedForDeletion.add(resource.id);
+    });
+    let domain = "";
+    try {
+      domain = new URL(resource.sourceUrl ?? resource.pageUrl).hostname;
+    } catch {
+      domain = "";
+    }
     const title = element("div", {}, [
       element("div", { text: resource.title ?? "(untitled resource)" }),
-      element("div", { className: "muted", text: `${resource.resourceType} · ${resource.detectionMethod}` }),
+      element("div", { className: "muted", text: `${resource.resourceType} · ${resource.detectionMethod}${domain ? " · " + domain : ""}` }),
     ]);
     const access = element("div", {}, [badge(resource.contentAccess, resource.contentAccess === "parsed" ? "ok" : resource.contentAccess === "inaccessible" || resource.contentAccess === "error" ? "bad" : undefined)]);
     if (resource.sensitiveUrl) access.append(badge("sensitive URL", "warn"));
@@ -233,13 +283,15 @@ function resourceRows(resources: StoredResource[], originals: Map<string, Versio
       ? element("div", { className: "muted", text: `${resource.coverageRecord.scope} — ${resource.coverageRecord.basis}` })
       : element("span", { className: "muted", text: "unknown" });
     source.append(coverage);
+    const versionCount = originals.get(resource.id)?.length ?? 0;
+    source.append(element("div", { className: "muted", text: `${versionCount} version${versionCount === 1 ? "" : "s"} · first ${resource.firstSeen} · last ${resource.lastSeen}` }));
     if (resource.diagnosticCodes?.length) {
       source.append(element("ul", { className: "list" }, resource.diagnosticCodes.map((code) => element("li", { text: code }))));
     }
     const actions = element("div", { className: "row" });
     const versions = originals.get(resource.id);
     if (versions?.length) {
-      for (const version of versions) actions.append(versionButton(version, version.id === resource.currentVersionId));
+      for (const version of versions) actions.append(versionButton(resource, version, version.id === resource.currentVersionId));
     } else {
       actions.append(element("span", { className: "muted", text: "no stored bytes" }));
     }
@@ -247,7 +299,7 @@ function resourceRows(resources: StoredResource[], originals: Map<string, Versio
     const openWebcal = webcalOpenLink(resource);
     if (openWebcal) actions.append(openWebcal);
     if (controls) actions.append(controls);
-    return row([title, access, source, actions]);
+    return row([select, title, access, source, actions]);
   });
 }
 
@@ -278,11 +330,42 @@ function eventRows(events: StoredEvent[]): HTMLTableRowElement[] {
   });
 }
 
+function filterBox(options: Array<{ value: string; label: string; selected: boolean }>, onToggle: (value: string) => void): HTMLElement {
+  const box = element("div", { className: "filters" });
+  for (const option of options) {
+    const input = element("input", { attrs: { type: "checkbox", ...(option.selected ? { checked: "" } : {}) } });
+    input.addEventListener("change", () => onToggle(option.value));
+    box.append(element("label", {}, [input, document.createTextNode(` ${option.label}`)]));
+  }
+  return box;
+}
+
 function exportView(resources: StoredResource[], events: StoredEvent[]): HTMLElement {
   const available = resources.filter((resource) => resource.currentVersionId).length;
   const ics = buildEventsIcs(events, { now: new Date().toISOString() });
   const feeds = buildFeedList(resources);
   const cards: HTMLElement[] = [];
+
+  const domains = [...new Set(resources.map((resource) => {
+    try {
+      return new URL(resource.sourceUrl ?? resource.pageUrl).hostname;
+    } catch {
+      return "";
+    }
+  }).filter(Boolean))].sort();
+  const methods = [...new Set(resources.map((resource) => resource.detectionMethod))].sort();
+  const domainFilters = filterBox(
+    domains.map((domain) => ({ value: domain, label: domain, selected: selectedDomains.has(domain) })),
+    (value) => selectedDomains.has(value) ? selectedDomains.delete(value) : selectedDomains.add(value),
+  );
+  const methodFilters = filterBox(
+    methods.map((method) => ({ value: method, label: method, selected: selectedMethods.has(method) })),
+    (value) => {
+      const method = value as DetectionMethod;
+      if (selectedMethods.has(method)) selectedMethods.delete(method);
+      else selectedMethods.add(method);
+    },
+  );
 
   const bundleCard = element("section", { className: "card" }, [
     element("h3", { text: "Discovery Bundle" }),
@@ -290,6 +373,12 @@ function exportView(resources: StoredResource[], events: StoredEvent[]): HTMLEle
       text: `${DISCOVERY_SCHEMA} · ${resources.length} resources · ${events.length} event candidates. Original bytes are excluded by default.`,
     }),
   ]);
+  if (domains.length) {
+    bundleCard.append(element("p", { className: "muted", text: "Include only these source domains:" }), domainFilters);
+  }
+  if (methods.length) {
+    bundleCard.append(element("p", { className: "muted", text: "Include only these detection methods:" }), methodFilters);
+  }
   const include = element("input", { attrs: { type: "checkbox" } });
   if (available) {
     bundleCard.append(element("label", {}, [
@@ -297,7 +386,12 @@ function exportView(resources: StoredResource[], events: StoredEvent[]): HTMLEle
     ]));
   }
   const bundleButton = element("button", { className: "primary", text: "Download bundle JSON" });
-  bundleButton.addEventListener("click", () => void exportRequest("export-bundle", undefined, include.checked));
+  bundleButton.addEventListener("click", () => {
+    const selection: BundleSelection = {};
+    if (selectedDomains.size) selection.sourceDomains = [...selectedDomains];
+    if (selectedMethods.size) selection.detectionMethods = [...selectedMethods];
+    void exportRequest("export-bundle", undefined, include.checked, Object.keys(selection).length ? selection : undefined);
+  });
   bundleCard.append(element("div", { className: "row" }, [bundleButton]));
 
   const icsCard = element("section", { className: "card" }, [
@@ -325,7 +419,33 @@ function exportView(resources: StoredResource[], events: StoredEvent[]): HTMLEle
   feedButton.addEventListener("click", () => void exportRequest("export-feeds"));
   feedCard.append(element("div", { className: "row" }, [feedButton]));
 
-  cards.push(bundleCard, icsCard, feedCard);
+  const archiveCard = element("section", { className: "card" }, [
+    element("h3", { text: "Batch archive management" }),
+    element("p", { className: "muted", text: "Storage covers resources, events, archived versions and restore records." }),
+  ]);
+  const usage = element("p", { className: "muted", text: "Storage usage not loaded." });
+  const usageButton = element("button", { text: "Show storage usage" });
+  usageButton.addEventListener("click", () => {
+    void send<ArchiveStatsResult>({ type: "storage-usage" }).then((response) => {
+      if (!response.ok) usage.textContent = response.error;
+      else usage.textContent = usageLine(response.data);
+    });
+  });
+  const orphanButton = element("button", { text: "Remove orphaned records" });
+  orphanButton.addEventListener("click", () => {
+    if (!confirm("Remove records whose resource no longer exists? This cannot be undone.")) return;
+    void send<ArchiveOutcomeResult>({ type: "cleanup-orphans" }).then((response) => {
+      if (!response.ok) setStatus(response.error, true);
+      else {
+        const { removed, stats } = response.data;
+        setStatus(`Removed ${removed.events} orphan events, ${removed.versions} orphan versions, ${removed.restores} orphan restore records.`);
+        usage.textContent = usageLine(stats);
+      }
+    });
+  });
+  archiveCard.append(usage, element("div", { className: "row" }, [usageButton, orphanButton]));
+
+  cards.push(bundleCard, icsCard, feedCard, archiveCard);
   if (statusMessage) cards.unshift(notice(statusMessage.text, statusMessage.error ? "bad" : undefined));
   return element("div", { className: "export-grid" }, cards);
 }
@@ -344,6 +464,7 @@ async function render(): Promise<void> {
   let originals: VersionInfo[] = [];
   let unlinked = 0;
   let grants: GrantRecord[] = [];
+  let restores: RestoreRecord[] = [];
   try {
     const collection = await loadSnapshot();
     if (requested !== revision) return;
@@ -352,6 +473,7 @@ async function render(): Promise<void> {
     originals = collection.versions;
     unlinked = collection.unlinked;
     grants = collection.grants;
+    restores = [...collection.restores].sort((a, b) => b.at.localeCompare(a.at));
   } catch {
     if (requested === revision) view.replaceChildren(notice("Collection unavailable. Close other Purqiek views and retry.", "bad"));
     return;
@@ -361,7 +483,7 @@ async function render(): Promise<void> {
   if (unlinked) nodes.push(notice(`${unlinked} legacy events had ambiguous references. They remain local and are excluded from exports.`, "warn"));
   for (const version of originals) {
     if (version.captureKind === "legacy-unknown") {
-      nodes.push(notice("Unlinked legacy capture. Its source could not be verified.", "warn"), versionButton(version, false));
+      nodes.push(notice("Unlinked legacy capture. Its source could not be verified.", "warn"), versionButton(undefined, version, false));
       continue;
     }
     const group = originalByResource.get(version.resourceId) ?? [];
@@ -373,7 +495,25 @@ async function render(): Promise<void> {
     nodes.push(empty("Nothing collected yet. Open a public page with an event listing and use “Scan this page”."));
   } else if (activeTab === "resources") {
     nodes.push(notice(`${resources.length} resources across ${new Set(resources.map((resource) => resource.pageUrl)).size} pages. Links marked not-read were discovered but not downloaded.`));
-    nodes.push(table(["Resource", "Access", "Source & coverage", "Actions"], resourceRows(resources, originalByResource, new Set(grants.map((grant) => grant.origin)))));
+    if (selectedForDeletion.size) {
+      const deleteButton = element("button", { className: "danger", text: `Delete selected (${selectedForDeletion.size})` });
+      deleteButton.addEventListener("click", () => void deleteSelectedResources());
+      nodes.push(element("div", { className: "row" }, [deleteButton]));
+    }
+    nodes.push(table(["", "Resource", "Access", "Source & coverage", "Actions"], resourceRows(resources, originalByResource, new Set(grants.map((grant) => grant.origin)))));
+    if (restores.length) {
+      const titleByResource = new Map(resources.map((resource) => [resource.id, resource.title ?? "(untitled resource)"]));
+      nodes.push(notice(`${restores.length} restore record${restores.length === 1 ? "" : "s"}. Restores keep history and never delete bytes.`));
+      nodes.push(
+        element(
+          "ul",
+          { className: "list" },
+          restores.map((restore) => element("li", {
+            text: `${restore.at} — ${titleByResource.get(restore.resourceId) ?? restore.resourceId} — ${restore.before?.slice(0, 16) ?? "(no prior)"}… → ${restore.after.slice(0, 16)}…`,
+          })),
+        ),
+      );
+    }
   } else if (activeTab === "events") {
     const conflicts = events.filter((event) => event.conflict).length;
     nodes.push(notice(`${events.length} event candidates.${conflicts > 0 ? ` ${conflicts} preserved conflict versions.` : ""} Times are shown exactly as found; nothing is normalized to UTC.`));

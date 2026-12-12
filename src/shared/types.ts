@@ -155,6 +155,16 @@ export interface GrantRecord {
   grantedAt: string;
 }
 
+export interface RestoreRecord {
+  id: string;
+  resourceId: string;
+  fromVersionId?: string;
+  toVersionId: string;
+  before?: string;
+  after: string;
+  at: string;
+}
+
 export interface StoredEvent extends CandidateRecord {
   identityKey: string;
   fingerprint: string;
