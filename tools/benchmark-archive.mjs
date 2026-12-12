@@ -86,7 +86,7 @@ try {
   assert.equal(counts.resources, 1);
   assert.equal(counts.events, versions);
   const db = await panel.evaluate(async () => new Promise((done, fail) => {
-    const opening = indexedDB.open("purqiek", 2);
+    const opening = indexedDB.open("purqiek");
     opening.onerror = () => fail(opening.error);
     opening.onsuccess = () => {
       const database = opening.result;

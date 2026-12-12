@@ -65,7 +65,7 @@ test("release worker migrates a populated v1 database, verifies original bytes a
     expect(bundle.evidence[0]).toMatchObject({ candidateId: bundle.eventCandidates[0]!.id, resourceId: resource.id });
     expect(bundle.coverage[0]).toMatchObject({ id: resource.coverageId, resourceId: resource.id });
     await panel.evaluate(async (id) => new Promise<void>((resolve, reject) => {
-      const open = indexedDB.open("purqiek", 2);
+      const open = indexedDB.open("purqiek");
       open.onsuccess = () => {
         const tx = open.result.transaction("bytes", "readwrite");
         tx.objectStore("bytes").put({ id, data: "YWJj" });
