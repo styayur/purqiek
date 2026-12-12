@@ -36,6 +36,36 @@ it("resolves evidence on the captured page and rejects impossible structured tim
   expect(parseIsoTime("0004-02-29").time?.kind).toBe("date");
 });
 
+it("reuses sibling positions on a wide page and recomputes selectors after insertion", () => {
+  const row = '<div class="h-event"><time class="dt-start" datetime="2026-01-02"></time></div>';
+  const page = new JSDOM((row + "<span></span>".repeat(99)).repeat(120), { url: PAGE_URL });
+  const doc = page.window.document;
+  const context = { pageUrl: PAGE_URL, pageTitle: "Wide page", scannedAt: FIXED_TIME };
+  try {
+    for (const first of [1, 2]) {
+      if (first === 2) doc.body.prepend(doc.createElement("div"));
+      const { payload } = detectDocument(doc, context);
+      expect(payload.stats.limitReached).toBe(false);
+      expect(payload.candidates).toHaveLength(120);
+      const selectors = Array.from({ length: 120 }, (_, i) => `:root > :nth-child(2) > :nth-child(${first + i * 100})`);
+      expect(payload.evidence.map((item) => item.selector)).toEqual(selectors);
+    }
+  } finally {
+    page.window.close();
+  }
+});
+
+it("retains the uncached sibling and ancestry limits for evidence", () => {
+  const event = '<div class="h-event"></div>';
+  for (const html of ["<span></span>".repeat(10001) + event, "<div>".repeat(24) + event + "</div>".repeat(24)]) {
+    const { payload } = scan(html);
+    expect(payload.stats.limitReached).toBe(true);
+    expect(payload.warnings.map((item) => item.code)).toContain("SCAN_LIMIT");
+    expect(payload.coverage[0]?.scope).toBe("partial");
+    expect(payload.candidates).toHaveLength(0);
+  }
+});
+
 function exportIcs(source: string) {
   const { payload } = scan("<pre>" + source + "</pre>");
   const { collection } = mergeScan(payload, { resources: [], events: [] }, FIXED_TIME);

@@ -71,8 +71,36 @@ class Collector {
   private readonly nextCandidateId = idFactory("evt");
   private readonly nextEvidenceId = idFactory("evd");
   private readonly nextCoverageId = idFactory("cov");
+  private readonly siblingPositions = new WeakMap<Element, number>();
 
   constructor(readonly context: DetectContext) {}
+
+  evidenceSelector(element: Element): string {
+    if (/^[a-zA-Z][\w-]{0,120}$/.test(element.id) && element.ownerDocument.getElementById(element.id) === element) {
+      return "#" + element.id;
+    }
+    const steps: string[] = [];
+    let visits = 0;
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      let position = this.siblingPositions.get(node);
+      if (position === undefined) {
+        position = 1;
+        for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
+          if (++visits > 10000) throw new RangeError();
+          const known = this.siblingPositions.get(prev);
+          if (known !== undefined) {
+            position += known;
+            break;
+          }
+          position++;
+        }
+        this.siblingPositions.set(node, position);
+      }
+      steps.unshift(node.parentElement ? ":nth-child(" + position + ")" : ":root");
+      if (steps.length > 24) throw new RangeError();
+    }
+    return steps.join(" > ");
+  }
 
   addResource(seed: ResourceSeed): ResourceRecord {
     if (this.resources.length >= MAX_RESOURCES) throw new RangeError();
@@ -229,24 +257,6 @@ function stringOf(value: unknown): string | undefined {
   return undefined;
 }
 
-function evidenceSelector(element: Element): string {
-  if (/^[a-zA-Z][\w-]{0,120}$/.test(element.id) && element.ownerDocument.getElementById(element.id) === element) {
-    return "#" + element.id;
-  }
-  const steps: string[] = [];
-  let visits = 0;
-  for (let node: Element | null = element; node; node = node.parentElement) {
-    let n = 1;
-    for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
-      if (++visits > 10000) throw new RangeError();
-      n++;
-    }
-    steps.unshift(node.parentElement ? ":nth-child(" + n + ")" : ":root");
-    if (steps.length > 24) throw new RangeError();
-  }
-  return steps.join(" > ");
-}
-
 const SCRIPT_LIMIT = 512 * 1024;
 const NODE_LIMIT = 10000;
 const DEPTH_LIMIT = 20;
@@ -335,7 +345,7 @@ function detectJsonLd(doc: Document, collector: Collector): void {
     collector.addCandidate(resource, {
       uid, title, fields, start: start.time, end: end.time, timeSemantics: start.semantics,
       status: start.time || status === "cancelled" ? status : "incomplete", warnings,
-    }, { sourceKind: "json-ld", selector: evidenceSelector(scripts[index]!),
+    }, { sourceKind: "json-ld", selector: collector.evidenceSelector(scripts[index]!),
       jsonPath: path + ".startDate", textSnippet: title });
   }
 }
@@ -397,7 +407,7 @@ function detectMarkup(doc: Document, collector: Collector, micro: boolean): void
     collector.addCandidate(resource, {
       uid, title: get("name", "p-name"), start: start.time, end: end.time, fields,
       timeSemantics: start.semantics, status: start.time ? eventStatusFromSchema(get("eventStatus", "p-status")) : "incomplete", warnings,
-    }, { sourceKind: micro ? "microdata" : "microformats", selector: evidenceSelector(scope) });
+    }, { sourceKind: micro ? "microdata" : "microformats", selector: collector.evidenceSelector(scope) });
   }
 }
 
@@ -467,7 +477,7 @@ function detectLinks(doc: Document, collector: Collector, seen: Set<string>): vo
       { timeSemantics: "unknown", status: "incomplete", warnings: ["resource-not-read"] },
       {
         sourceKind: "link",
-        selector: evidenceSelector(element),
+        selector: collector.evidenceSelector(element),
         textSnippet: title,
       },
     );
@@ -515,7 +525,7 @@ function detectEmbeddedCalendar(doc: Document, collector: Collector): void {
       collector.warn("EMBEDDED_CALENDAR_EMPTY", "An embedded VCALENDAR block contained no parsable events.", resource.id);
       continue;
     }
-    const selector = evidenceSelector(block.element);
+    const selector = collector.evidenceSelector(block.element);
     for (const event of parsed) {
       collector.addCandidate(
         resource,
