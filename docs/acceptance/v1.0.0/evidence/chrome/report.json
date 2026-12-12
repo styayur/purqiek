@@ -1,0 +1,135 @@
+{
+  "platform": "win32",
+  "browser": "Google Chrome",
+  "channel": "chrome",
+  "headless": true,
+  "action": "Extensions.triggerAction on a Chrome tab followed by CDP pointer input on the action popup",
+  "collection": "Production sidepanel.html opened in a tab to observe browser downloads",
+  "manualAcceptance": "NOT_TESTED",
+  "started": "2026-12-12T08:56:02.705Z",
+  "session": "chrome-session-m22UaA",
+  "checks": [
+    {
+      "name": "install Google Chrome production build",
+      "version": "159.0.8154.58"
+    },
+    {
+      "name": "restricted page"
+    },
+    {
+      "name": "before action"
+    },
+    {
+      "name": "multi-window isolation"
+    },
+    {
+      "name": "Chrome grant",
+      "sameWindow": false,
+      "url": "http://127.0.0.1:51926/second",
+      "active": true
+    },
+    {
+      "name": "request from unfocused window after grant"
+    },
+    {
+      "name": "initial-scan",
+      "status": "7 resources · 10 candidates · 10 new / 0 updated · warnings: SENSITIVE_URL_NOT_FETCHED, CROSS_ORIGIN_NOT_FETCHED",
+      "elapsedMs": 280
+    },
+    {
+      "name": "repeat-scan",
+      "status": "7 resources · 10 candidates · 0 new / 10 updated · warnings: SENSITIVE_URL_NOT_FETCHED, CROSS_ORIGIN_NOT_FETCHED",
+      "elapsedMs": 256
+    },
+    {
+      "name": "changed-scan",
+      "status": "7 resources · 10 candidates · 0 new / 10 updated · warnings: SENSITIVE_URL_NOT_FETCHED, CROSS_ORIGIN_NOT_FETCHED",
+      "elapsedMs": 195
+    },
+    {
+      "name": "capture history",
+      "events": 10,
+      "versions": 3
+    },
+    {
+      "name": "browser restart",
+      "sameId": true,
+      "reloaded": true
+    },
+    {
+      "name": "original downloads"
+    },
+    {
+      "name": "events and exports",
+      "resources": 7,
+      "candidates": 10
+    },
+    {
+      "name": "clear isolated test data"
+    }
+  ],
+  "downloads": [
+    {
+      "file": "response-v1.ics",
+      "bytes": 762,
+      "sha256": "c2ca752e42ec9afacf99339bd71546ce8e4d656906918376f785ccec9ff25dfd"
+    },
+    {
+      "file": "response-v2.ics",
+      "bytes": 766,
+      "sha256": "3a2280b03058b6d158a343e634e491859612ed1573d26dc0b27837a621b76c70"
+    },
+    {
+      "file": "metadata.json",
+      "bytes": 16942,
+      "sha256": "329390873218aa569a9bb272db72e6d49e43d8ee55c32f2fd998aa2af216e24b"
+    },
+    {
+      "file": "bundle.json",
+      "bytes": 19376,
+      "sha256": "3af266c88c0830d45fbeb29b1481df8f7cceefd86fd79c32d00c2a16400b38d5"
+    },
+    {
+      "file": "events.ics",
+      "bytes": 2127,
+      "sha256": "6bdff384779a05966da4eb1fb6bab3d875605c5e390dc738a4c67d02907158f7"
+    },
+    {
+      "file": "feeds.txt",
+      "bytes": 355,
+      "sha256": "a02f93d26d3347a9cd5e4c0222279c91e41366ef1c2ac8b3386f00cee2299da6"
+    }
+  ],
+  "requests": {
+    "calendar": 3,
+    "sensitive": 0,
+    "crossOrigin": 0
+  },
+  "files": {
+    "assets/icon-128.png": "58e4aaf1549950e90e26e700d1f2b76e77347d4fefdfebfefd791dbb1ee1f2c6",
+    "assets/icon-16.png": "22a6ed02ba1cebeb7b3197eb959daaf3fd781de8191f9386b11f001d843d2075",
+    "assets/icon-32.png": "3440464c8b359d0e8233caaf39cbfcf1a122085c4c2383909348dfaaacb72c15",
+    "assets/icon-48.png": "241f98d92f00df2c5f0892c4d64d48b8e7055e0b0286f4344e5a42834a8097f3",
+    "background.js": "e5eb0f2660841ffb66adeca7066afa76b8e93f6093b75a3645e007f9c11ce731",
+    "content/inject.js": "3d6b3e816973c6470a718c6d9c93230ffc1564ff1eb649057a2a1d1284a9bbd2",
+    "manifest.json": "3c8123c18170e9f9d911ed3de1362fac94d2fd1dbc005b77ab20c4d9d3c11f7a",
+    "popup.css": "b3ebc1ad83de67b27b72af27f718c039502fc78036c4f38d23ab6f62001ed365",
+    "popup.html": "3f635745c0dac80c6689b07d91af9e37f230797c04805013d1af71104e6bba51",
+    "popup.js": "e4b838fd795afaf86d48b764c9a7b453b0f0f8fe36c75ad72cdc0fe1980fc7fc",
+    "sidepanel.html": "70d94bfc88e45b806646939c22f56bd5f70c0e0948f9f4c31d32ca3e3b581972",
+    "sidepanel.js": "707984d83277146270679b8a7b4926ed8649d72b996ec7299c8240e57ddc9e3e"
+  },
+  "manifest": {
+    "version": "0.1.0",
+    "permissions": [
+      "activeTab",
+      "scripting",
+      "storage",
+      "sidePanel"
+    ],
+    "host_permissions": []
+  },
+  "version": "159.0.8154.58",
+  "result": "PASS",
+  "completed": "2026-12-12T08:56:25.505Z"
+}

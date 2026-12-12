@@ -1,0 +1,22 @@
+{
+  "zipEntriesComparedAgainstAllThreeChromeReports": 12,
+  "sdkDistFilesComparedToTarball": 84,
+  "sha256": {
+    "joint-acceptance.json": "9f8596b8d7cec6fd9ddee02272e3bf48c51d050829b2357aee15c0cceaac3dfa",
+    "chrome/report.json": "0b0ecf4716472b2bc6ba6092a85bb0b6a05ffbdc51fdeaef121afd9f6b231b78",
+    "chrome/initial-scan.png": "2e6da75b84f2451e523b8ce1d6cfd3f9056710f5f467ad2b9f6a38fb7fe27868",
+    "chrome/events.png": "c290ea5569ce04093428f366681e8457ccbe4c85a6fcfe2fdf040194539e825b",
+    "chrome/first-attempt.json": "8b8876e76e2a9ba0ecefcb7da14c0199bbe0f4849291e37ceeee88fa96f70144",
+    "chrome/second-run.json": "24536ace8e48a8c0d969668e4159c5a729d885de172d2dedcb093a210174505d",
+    "chrome/response-v1.ics": "c2ca752e42ec9afacf99339bd71546ce8e4d656906918376f785ccec9ff25dfd",
+    "chrome/response-v2.ics": "3a2280b03058b6d158a343e634e491859612ed1573d26dc0b27837a621b76c70",
+    "chrome/metadata.json": "329390873218aa569a9bb272db72e6d49e43d8ee55c32f2fd998aa2af216e24b",
+    "chrome/bundle.json": "3af266c88c0830d45fbeb29b1481df8f7cceefd86fd79c32d00c2a16400b38d5",
+    "chrome/events.ics": "6bdff384779a05966da4eb1fb6bab3d875605c5e390dc738a4c67d02907158f7",
+    "chrome/feeds.txt": "a02f93d26d3347a9cd5e4c0222279c91e41366ef1c2ac8b3386f00cee2299da6",
+    "chrome/primary-cli.ics": "6a5bc19778aeb9434b30dc99d13144229f5004a0fa70991a6e46520483d8f5fe",
+    "chrome/recurrence-cli.ics": "449293c0e8b0ade070b44b76ebffff86bbc01fdfceb918bfb1d32be867b0d3a1",
+    "chrome/recurrence/events.ics": "a33a11f9d0f6288e61b4ec49ebe418fafab8b4ca6d6a1123002cc95d327bb61f",
+    "chrome/recurrence/bundle.json": "a6d0fec39cf59f7f3614e212163e806e4156ddf92886132f0022e54ee6c198f4"
+  }
+}

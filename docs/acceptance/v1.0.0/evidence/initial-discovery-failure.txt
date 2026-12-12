@@ -1,0 +1,18 @@
+9ac9f49, node tools/benchmark-detectors.mjs, exit 1. Assertion excerpt.
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+100 !== 120
+
+    at file:///Purqiek/tools/benchmark-detectors.mjs:178:8
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 100,
+  expected: 120,
+  operator: 'strictEqual',
+  diff: 'simple'

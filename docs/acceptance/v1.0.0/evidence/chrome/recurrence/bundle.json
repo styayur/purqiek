@@ -1,0 +1,174 @@
+{
+  "schema": "purqiek-discovery/1",
+  "generator": {
+    "name": "purqiek",
+    "version": "0.1.0"
+  },
+  "createdAt": "2026-12-12T08:56:38.034Z",
+  "resources": [
+    {
+      "id": "res_466b6bc6ba3ce0ed051f3f58a58e920004aea55328a61d02fea625887cf0e9ce",
+      "resourceType": "calendar-file",
+      "detectionMethod": "link",
+      "sourceKind": "url",
+      "pageUrl": "http://127.0.0.1:51947/",
+      "contentAccess": "parsed",
+      "coverageId": "cov_466b6bc6ba3ce0ed051f3f58a58e920004aea55328a61d02fea625887cf0e9ce",
+      "title": "Series",
+      "sourceUrl": "http://127.0.0.1:51947/extended.ics",
+      "sha256": "c75db17243fe1d10942c871ff1b9373f31d59395177c9fcffb7e0304392546bf",
+      "size": 539,
+      "contentType": "text/calendar",
+      "fetchedAt": "2026-12-12T08:56:37.622Z"
+    },
+    {
+      "id": "res_c2c60dd45705119d73990f96ea1bc33b3d2515cf3387e9397af521a011fc0e25",
+      "resourceType": "calendar-file",
+      "detectionMethod": "link",
+      "sourceKind": "url",
+      "pageUrl": "http://127.0.0.1:51947/",
+      "contentAccess": "not-read",
+      "coverageId": "cov_c2c60dd45705119d73990f96ea1bc33b3d2515cf3387e9397af521a011fc0e25",
+      "title": "Uncollected",
+      "sourceUrl": "http://127.0.0.1:51947/skip.ics?token=redacted",
+      "sensitiveUrl": true,
+      "diagnosticCodes": [
+        "SENSITIVE_URL_NOT_FETCHED"
+      ]
+    }
+  ],
+  "eventCandidates": [
+    {
+      "id": "evt_b197aa74a7eca5348e0358e762fc56faea7641cb56f7e5ff71e892b678e3717e",
+      "resourceId": "res_466b6bc6ba3ce0ed051f3f58a58e920004aea55328a61d02fea625887cf0e9ce",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_b197aa74a7eca5348e0358e762fc56faea7641cb56f7e5ff71e892b678e3717e",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "cancelled",
+      "warnings": [],
+      "uid": "period",
+      "recurrenceId": "2027-01-04T09:00:00Z",
+      "start": {
+        "kind": "date-time",
+        "value": "2027-01-04T09:00:00Z"
+      }
+    },
+    {
+      "id": "evt_7bfcfaeb2531d48e594015b9f382caf56c2c67aad51fab3789aaa1633f3ebebc",
+      "resourceId": "res_466b6bc6ba3ce0ed051f3f58a58e920004aea55328a61d02fea625887cf0e9ce",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_7bfcfaeb2531d48e594015b9f382caf56c2c67aad51fab3789aaa1633f3ebebc",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "fields": {
+        "icalProperties": [
+          "DURATION:PT1H30M",
+          "RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=4",
+          "EXDATE:20261221T090000Z,20261228T090000Z",
+          "RDATE:20270108T090000Z",
+          "LOCATION:Office",
+          "DESCRIPTION:Planning\\; review",
+          "ATTENDEE;CN=\"A:B; C, D\":mailto:one@example.org",
+          "ATTENDEE;CN=E:mailto:two@example.org",
+          "ORGANIZER:mailto:org@example.org"
+        ]
+      },
+      "uid": "period",
+      "title": "Daily, team",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-12-14T09:00:00Z"
+      }
+    },
+    {
+      "id": "evt_03017e59310dc0d7804b7f95ce2a79f13b6dda4efccd2c7b010725d78a6129de",
+      "resourceId": "res_c2c60dd45705119d73990f96ea1bc33b3d2515cf3387e9397af521a011fc0e25",
+      "timeSemantics": "unknown",
+      "evidenceId": "evd_03017e59310dc0d7804b7f95ce2a79f13b6dda4efccd2c7b010725d78a6129de",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "incomplete",
+      "warnings": [
+        "resource-not-read"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evd_b197aa74a7eca5348e0358e762fc56faea7641cb56f7e5ff71e892b678e3717e",
+      "resourceId": "res_466b6bc6ba3ce0ed051f3f58a58e920004aea55328a61d02fea625887cf0e9ce",
+      "candidateId": "evt_b197aa74a7eca5348e0358e762fc56faea7641cb56f7e5ff71e892b678e3717e",
+      "sourceKind": "link",
+      "pageUrl": "http://127.0.0.1:51947/",
+      "textSnippet": "http://127.0.0.1:51947/extended.ics"
+    },
+    {
+      "id": "evd_7bfcfaeb2531d48e594015b9f382caf56c2c67aad51fab3789aaa1633f3ebebc",
+      "resourceId": "res_466b6bc6ba3ce0ed051f3f58a58e920004aea55328a61d02fea625887cf0e9ce",
+      "candidateId": "evt_7bfcfaeb2531d48e594015b9f382caf56c2c67aad51fab3789aaa1633f3ebebc",
+      "sourceKind": "link",
+      "pageUrl": "http://127.0.0.1:51947/",
+      "textSnippet": "http://127.0.0.1:51947/extended.ics"
+    },
+    {
+      "candidateId": "evt_03017e59310dc0d7804b7f95ce2a79f13b6dda4efccd2c7b010725d78a6129de",
+      "id": "evd_03017e59310dc0d7804b7f95ce2a79f13b6dda4efccd2c7b010725d78a6129de",
+      "pageUrl": "http://127.0.0.1:51947/",
+      "resourceId": "res_c2c60dd45705119d73990f96ea1bc33b3d2515cf3387e9397af521a011fc0e25",
+      "selector": ":root > :nth-child(2) > :nth-child(2)",
+      "sourceKind": "link",
+      "textSnippet": "Uncollected"
+    }
+  ],
+  "coverage": [
+    {
+      "basis": "VEVENT scan of linked calendar response",
+      "id": "cov_466b6bc6ba3ce0ed051f3f58a58e920004aea55328a61d02fea625887cf0e9ce",
+      "resourceId": "res_466b6bc6ba3ce0ed051f3f58a58e920004aea55328a61d02fea625887cf0e9ce",
+      "scope": "complete"
+    },
+    {
+      "basis": "linked resource not read",
+      "id": "cov_c2c60dd45705119d73990f96ea1bc33b3d2515cf3387e9397af521a011fc0e25",
+      "resourceId": "res_c2c60dd45705119d73990f96ea1bc33b3d2515cf3387e9397af521a011fc0e25",
+      "scope": "unknown"
+    }
+  ],
+  "originals": [
+    {
+      "source": "http://127.0.0.1:51947/extended.ics",
+      "captureKind": "http-response",
+      "capturedAt": "2026-12-12T08:56:37.622Z",
+      "firstSeen": "2026-12-12T08:56:37.622Z",
+      "lastSeen": "2026-12-12T08:56:37.622Z",
+      "id": "org_b5c0000103650896ad44e279a588dbeefc0de016aab1c385d7eb6e47e8e97a7e",
+      "resourceId": "res_466b6bc6ba3ce0ed051f3f58a58e920004aea55328a61d02fea625887cf0e9ce",
+      "contentType": "text/calendar",
+      "sha256": "c75db17243fe1d10942c871ff1b9373f31d59395177c9fcffb7e0304392546bf",
+      "encoding": "base64",
+      "data": "QkVHSU46VkNBTEVOREFSClZFUlNJT046Mi4wClBST0RJRDotLy9QdXJxaWVrLy9UZXN0Ly9FTgpCRUdJTjpWRVZFTlQKVUlEOnBlcmlvZApEVFNUQVJUOjIwMjYxMjE0VDA5MDAwMFoKRFVSQVRJT046UFQxSDMwTQpSUlVMRTpGUkVRPVdFRUtMWTtCWURBWT1NTztDT1VOVD00CkVYREFURToyMDI2MTIyMVQwOTAwMDBaLDIwMjYxMjI4VDA5MDAwMFoKUkRBVEU6MjAyNzAxMDhUMDkwMDAwWgpTVU1NQVJZOkRhaWx5XCwgdGVhbQpMT0NBVElPTjpPZmZpY2UKREVTQ1JJUFRJT046UGxhbm5pbmdcOyByZXZpZXcKQVRURU5ERUU7Q049IkE6QjsgQywgRCI6bWFpbHRvOm9uZUBleGFtcGxlLm9yZwpBVFRFTkRFRTtDTj1FOm1haWx0bzp0d29AZXhhbXBsZS5vcmcKT1JHQU5JWkVSOm1haWx0bzpvcmdAZXhhbXBsZS5vcmcKRU5EOlZFVkVOVApCRUdJTjpWRVZFTlQKVUlEOnBlcmlvZApSRUNVUlJFTkNFLUlEOjIwMjcwMTA0VDA5MDAwMFoKRFRTVEFSVDoyMDI3MDEwNFQwOTAwMDBaClNUQVRVUzpDQU5DRUxMRUQKRU5EOlZFVkVOVApFTkQ6VkNBTEVOREFSDQo=",
+      "size": 539
+    }
+  ],
+  "warnings": [
+    {
+      "code": "RESOURCE_DIAGNOSTICS",
+      "message": "Review this resource's warnings and diagnostic codes.",
+      "resourceId": "res_c2c60dd45705119d73990f96ea1bc33b3d2515cf3387e9397af521a011fc0e25"
+    },
+    {
+      "code": "SENSITIVE_URL_REDACTED",
+      "message": "A sensitive resource URL was redacted.",
+      "resourceId": "res_c2c60dd45705119d73990f96ea1bc33b3d2515cf3387e9397af521a011fc0e25"
+    }
+  ]
+}

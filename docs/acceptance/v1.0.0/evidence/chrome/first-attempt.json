@@ -1,0 +1,65 @@
+{
+  "platform": "win32",
+  "browser": "Google Chrome",
+  "channel": "chrome",
+  "headless": true,
+  "action": "Extensions.triggerAction on a Chrome tab followed by CDP pointer input on the action popup",
+  "collection": "Production sidepanel.html opened in a tab to observe browser downloads",
+  "manualAcceptance": "NOT_TESTED",
+  "started": "2026-12-12T08:54:26.442Z",
+  "session": "chrome-session-SNyDec",
+  "checks": [
+    {
+      "name": "install Google Chrome production build",
+      "version": "159.0.8154.58"
+    },
+    {
+      "name": "restricted page"
+    },
+    {
+      "name": "before action"
+    },
+    {
+      "name": "multi-window isolation"
+    },
+    {
+      "name": "Chrome grant",
+      "sameWindow": false,
+      "active": true
+    }
+  ],
+  "downloads": [],
+  "requests": {
+    "calendar": 0,
+    "sensitive": 0,
+    "crossOrigin": 0
+  },
+  "files": {
+    "assets/icon-128.png": "58e4aaf1549950e90e26e700d1f2b76e77347d4fefdfebfefd791dbb1ee1f2c6",
+    "assets/icon-16.png": "22a6ed02ba1cebeb7b3197eb959daaf3fd781de8191f9386b11f001d843d2075",
+    "assets/icon-32.png": "3440464c8b359d0e8233caaf39cbfcf1a122085c4c2383909348dfaaacb72c15",
+    "assets/icon-48.png": "241f98d92f00df2c5f0892c4d64d48b8e7055e0b0286f4344e5a42834a8097f3",
+    "background.js": "e5eb0f2660841ffb66adeca7066afa76b8e93f6093b75a3645e007f9c11ce731",
+    "content/inject.js": "3d6b3e816973c6470a718c6d9c93230ffc1564ff1eb649057a2a1d1284a9bbd2",
+    "manifest.json": "3c8123c18170e9f9d911ed3de1362fac94d2fd1dbc005b77ab20c4d9d3c11f7a",
+    "popup.css": "b3ebc1ad83de67b27b72af27f718c039502fc78036c4f38d23ab6f62001ed365",
+    "popup.html": "3f635745c0dac80c6689b07d91af9e37f230797c04805013d1af71104e6bba51",
+    "popup.js": "e4b838fd795afaf86d48b764c9a7b453b0f0f8fe36c75ad72cdc0fe1980fc7fc",
+    "sidepanel.html": "70d94bfc88e45b806646939c22f56bd5f70c0e0948f9f4c31d32ca3e3b581972",
+    "sidepanel.js": "707984d83277146270679b8a7b4926ed8649d72b996ec7299c8240e57ddc9e3e"
+  },
+  "manifest": {
+    "version": "0.1.0",
+    "permissions": [
+      "activeTab",
+      "scripting",
+      "storage",
+      "sidePanel"
+    ],
+    "host_permissions": []
+  },
+  "version": "159.0.8154.58",
+  "result": "FAILED",
+  "stage": "activeTab popup",
+  "completed": "2026-12-12T08:54:37.801Z"
+}

@@ -1,0 +1,74 @@
+From 79017ee0c637fa7a0e63859bc9bce068ca76c96d to 447b6c8008fbb33f3197511860fa8cded2fe454a before the final evidence commit
+
+M	.gitattributes
+M	.github/workflows/ci.yml
+M	.github/workflows/codeql.yml
+M	.github/workflows/pages.yml
+M	.github/workflows/release.yml
+M	ARCHITECTURE.md
+M	CHANGELOG.md
+M	README.md
+M	SECURITY.md
+M	docs/SCOPE.md
+A	docs/acceptance/v1.0.0/defect-ledger.md
+A	docs/acceptance/v1.0.0/evidence/archive-bench.json
+A	docs/acceptance/v1.0.0/evidence/discovery-bench.json
+A	docs/engineering/archive.md
+A	docs/engineering/candidate.md
+A	docs/engineering/data-contract.md
+A	docs/engineering/final-stable-audit.md
+A	e2e/archive.spec.ts
+M	e2e/extension.spec.ts
+M	e2e/release-artifact.spec.ts
+A	fixtures/html/extended.html
+A	fixtures/html/identity.html
+A	fixtures/ics/archive-bench.ics
+A	fixtures/ics/extended.ics
+A	fixtures/ics/missing-zone.ics
+A	fixtures/ics/zone-new-york.ics
+M	fixtures/site/site-feed.ics
+M	site/index.html
+M	site/privacy.html
+M	src/background/background.ts
+A	src/background/fetch.ts
+M	src/detectors/detect.ts
+M	src/detectors/embedded-ical.ts
+M	src/detectors/ids.ts
+M	src/export/discovery-bundle.ts
+M	src/export/event-ics.ts
+M	src/export/feed-list.ts
+M	src/popup/popup.css
+M	src/popup/popup.ts
+M	src/shared/messages.ts
+M	src/shared/types.ts
+M	src/shared/url.ts
+M	src/sidepanel/sidepanel.ts
+M	src/storage/db.ts
+M	src/storage/merge.ts
+A	src/storage/migrate.ts
+A	tests/archive.test.ts
+M	tests/detect.test.ts
+A	tests/discovery-integrity.test.ts
+M	tests/export.test.ts
+A	tests/fetch.test.ts
+A	tests/ical-integrity.test.ts
+M	tests/url.test.ts
+A	tools/benchmark-archive.mjs
+A	tools/benchmark-detectors.mjs
+A	tools/chrome-acceptance.mjs
+M	tools/package-release.mjs
+M	tools/zip.mjs
+
+447b6c8 Wait for committed navigation and verify Chrome grant in the intended window
+53af018 Require provably positive zoned intervals before calendar export
+9f8c119 Exercise seeded encoded credential keys and malformed paths
+3135e40 Reuse sibling positions within each scan while bounding evidence traversal
+9ac9f49 Resolve DOM evidence against the captured root and reject invalid structured dates
+5c70c93 Measure paired discovery and bundle workloads against the Genesis acceptance baseline
+7173ab4 Scope embedded calendars and revalidate time, recurrence and zones on export
+9906b38 Isolate candidate packaging, verify ZIP paths and document archive privacy and scope
+e315af1 Scope scans and archive versioned captures in atomic IndexedDB transactions
+3a52b84 Verify activeTab, downloads and version history in installed Google Chrome
+940cfa7 Bound structured discovery and preserve calendar fields with explicit export exclusions
+0305bf5 Reuse reviewed workflow isolation from b9f60d53ec5c662591a89c695de4c310b3da5f37 on the RC branch
+0ee23ec Record remote Genesis baseline, engineering audit and defect ledger

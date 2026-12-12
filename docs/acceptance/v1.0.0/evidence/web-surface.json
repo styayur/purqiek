@@ -1,0 +1,54 @@
+[
+  {
+    "archive": "purqiek-extension-v0.1.0.zip",
+    "htmlCsp": [],
+    "localReferences": [
+      "popup.css",
+      "popup.js",
+      "popup.css",
+      "sidepanel.js"
+    ],
+    "jsFindings": {
+      "background.js": {
+        "dynamicCode": 0,
+        "literalRemoteImport": 0,
+        "fetchCall": 1,
+        "beaconOrSocket": 0
+      },
+      "content/inject.js": {
+        "dynamicCode": 0,
+        "literalRemoteImport": 0,
+        "fetchCall": 0,
+        "beaconOrSocket": 0
+      },
+      "popup.js": {
+        "dynamicCode": 0,
+        "literalRemoteImport": 0,
+        "fetchCall": 0,
+        "beaconOrSocket": 0
+      },
+      "sidepanel.js": {
+        "dynamicCode": 0,
+        "literalRemoteImport": 0,
+        "fetchCall": 0,
+        "beaconOrSocket": 0
+      }
+    },
+    "extensionCsp": {
+      "extension_pages": "script-src 'self'; object-src 'self'"
+    }
+  },
+  {
+    "archive": "purqiek-website-v0.1.0.zip",
+    "htmlCsp": [],
+    "localReferences": [
+      "assets/icon-128.png",
+      "styles.css",
+      "assets/icon-48.png",
+      "assets/icon-128.png",
+      "styles.css",
+      "assets/icon-48.png"
+    ],
+    "jsFindings": {}
+  }
+]
