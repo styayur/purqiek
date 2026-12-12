@@ -175,14 +175,24 @@ class Collector {
 export function parseIsoTime(raw: unknown): { time?: TimeValue; semantics: TimeSemantics; warning?: string } {
   if (typeof raw !== "string" || raw.trim() === "") return { semantics: "unknown" };
   const value = raw.trim();
+  const invalid = { semantics: "unknown" as const, warning: "unparsed-time" };
+  if (value.length > 64) return invalid;
+  const date = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!date || date[1] === "0000") return invalid;
+  const check = new Date(0);
+  check.setUTCFullYear(Number(date[1]), Number(date[2]) - 1, Number(date[3]));
+  if (check.toISOString().slice(0, 10) !== date[0]) return invalid;
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return { time: { kind: "date", value }, semantics: "date" };
   const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?$/i.exec(value);
   if (!match) return { semantics: "unknown", warning: "unparsed-time" };
+  const [hours, minutes, seconds = 0] = match[2]!.split(":").map(Number);
+  if (hours! > 23 || minutes! > 59 || seconds > 60) return invalid;
   const wall = `${match[1]}T${match[2]}`;
   const zone = match[3];
   if (!zone) return { time: { kind: "date-time", value: wall }, semantics: "floating" };
   if (/^z$/i.test(zone)) return { time: { kind: "date-time", value: `${wall}Z` }, semantics: "utc" };
   const digits = zone.replace(":", "");
+  if (Number(digits.slice(1, 3)) > 23 || Number(digits.slice(3)) > 59 || digits === "-0000") return invalid;
   const offset = `${digits.slice(0, 3)}:${digits.slice(3)}`;
   return { time: { kind: "date-time", value: `${wall}${offset}`, offset }, semantics: "offset" };
 }
@@ -219,6 +229,24 @@ function stringOf(value: unknown): string | undefined {
   return undefined;
 }
 
+function evidenceSelector(element: Element): string {
+  if (/^[a-zA-Z][\w-]{0,120}$/.test(element.id) && element.ownerDocument.getElementById(element.id) === element) {
+    return "#" + element.id;
+  }
+  const steps: string[] = [];
+  let visits = 0;
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    let n = 1;
+    for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
+      if (++visits > 10000) throw new RangeError();
+      n++;
+    }
+    steps.unshift(node.parentElement ? ":nth-child(" + n + ")" : ":root");
+    if (steps.length > 24) throw new RangeError();
+  }
+  return steps.join(" > ");
+}
+
 const SCRIPT_LIMIT = 512 * 1024;
 const NODE_LIMIT = 10000;
 const DEPTH_LIMIT = 20;
@@ -249,8 +277,9 @@ function detectJsonLd(doc: Document, collector: Collector): void {
   for (const [index, script] of scripts.entries()) {
     const text = script.textContent ?? "";
     try {
-      if (index >= 100 || text.length > SCRIPT_LIMIT || (bytes += new TextEncoder().encode(text).length) > 2 * SCRIPT_LIMIT ||
-          new TextEncoder().encode(text).length > SCRIPT_LIMIT || performance.now() > deadline) throw new RangeError();
+      const size = text.length > SCRIPT_LIMIT ? Infinity : new TextEncoder().encode(text).length;
+      if (index >= 100 || size > SCRIPT_LIMIT || (bytes += size) > 2 * SCRIPT_LIMIT ||
+          performance.now() > deadline) throw new RangeError();
       if (text.trim()) visit(JSON.parse(text), "$", index, 0);
     } catch (error) {
       broken++;
@@ -287,6 +316,7 @@ function detectJsonLd(doc: Document, collector: Collector): void {
       try {
         const encoded = JSON.stringify(schedule);
         if (encoded.length <= 4096) fields.schedule = encoded;
+        else warnings.push("schedule-truncated");
       } catch { warnings.push("schedule-truncated"); }
     }
     if (Object.keys(node).some(key => !known.has(key))) warnings.push("additional-json-ld-fields");
@@ -299,10 +329,13 @@ function detectJsonLd(doc: Document, collector: Collector): void {
     if (!uid) warnings.push("missing-uid");
     if (!start.time) warnings.push("missing-start");
     const status = eventStatusFromSchema(node.eventStatus);
+    if (node.eventStatus && status === "unknown") warnings.push("unparsed-status");
+    if (node.identifier && node["@id"] && textField(node.identifier) !== uid) warnings.push("additional-identifier");
+    if (warnings.length) collector.coverage.find(c => c.id === resource.coverageId)!.scope = "partial";
     collector.addCandidate(resource, {
       uid, title, fields, start: start.time, end: end.time, timeSemantics: start.semantics,
       status: start.time || status === "cancelled" ? status : "incomplete", warnings,
-    }, { sourceKind: "json-ld", selector: "script[type='application/ld+json'][" + index + "]",
+    }, { sourceKind: "json-ld", selector: evidenceSelector(scripts[index]!),
       jsonPath: path + ".startDate", textSnippet: title });
   }
 }
@@ -324,7 +357,7 @@ function detectMarkup(doc: Document, collector: Collector, micro: boolean): void
     title: micro ? "Microdata events" : "h-event microformats", contentAccess: "parsed",
     coverageScope: "complete", coverageBasis: micro ? "microdata event scopes" : "h-event roots",
   });
-  for (const [index, scope] of scopes.entries()) {
+  for (const scope of scopes) {
     const refs = micro ? (scope.getAttribute("itemref") ?? "").split(/\s+/).filter(Boolean).slice(0, 64)
       .map(id => doc.getElementById(id)).filter((el): el is HTMLElement => !!el) : [];
     function get(prop: string, mf: string): string | undefined {
@@ -364,12 +397,12 @@ function detectMarkup(doc: Document, collector: Collector, micro: boolean): void
     collector.addCandidate(resource, {
       uid, title: get("name", "p-name"), start: start.time, end: end.time, fields,
       timeSemantics: start.semantics, status: start.time ? eventStatusFromSchema(get("eventStatus", "p-status")) : "incomplete", warnings,
-    }, { sourceKind: micro ? "microdata" : "microformats", selector: scope.id ? "#" + scope.id : boundary + "[" + index + "]" });
+    }, { sourceKind: micro ? "microdata" : "microformats", selector: evidenceSelector(scope) });
   }
 }
 
 function looksLikeCalendarLink(href: string, type: string | undefined): boolean {
-  if (type && type.trim().toLowerCase() === "text/calendar") return true;
+  if (type && type.split(";")[0]!.trim().toLowerCase() === "text/calendar") return true;
   const path = href.split(/[?#]/)[0] ?? "";
   return /\.(ics|ical|ifb)$/i.test(path);
 }
@@ -434,7 +467,7 @@ function detectLinks(doc: Document, collector: Collector, seen: Set<string>): vo
       { timeSemantics: "unknown", status: "incomplete", warnings: ["resource-not-read"] },
       {
         sourceKind: "link",
-        selector: isLink ? 'link[rel~="alternate"]' : "a[href]",
+        selector: evidenceSelector(element),
         textSnippet: title,
       },
     );
@@ -444,8 +477,8 @@ function detectLinks(doc: Document, collector: Collector, seen: Set<string>): vo
 function detectEmbeddedCalendar(doc: Document, collector: Collector): void {
   const candidates = Array.from(doc.querySelectorAll("pre, code, script"));
   let remaining = 8 * 1024 * 1024;
-  const blocks: Array<{ element: Element; text: string; ordinal: number }> = [];
-  for (const [ordinal, element] of candidates.entries()) {
+  const blocks: Array<{ element: Element; text: string }> = [];
+  for (const element of candidates) {
     const text = element.textContent ?? "";
     if (!/^\s*BEGIN:VCALENDAR/i.test(text)) continue;
     const size = text.length > 2 * 1024 * 1024 ? Infinity : new TextEncoder().encode(text).length;
@@ -455,7 +488,7 @@ function detectEmbeddedCalendar(doc: Document, collector: Collector): void {
       break;
     }
     remaining -= size;
-    blocks.push({ element, text, ordinal });
+    blocks.push({ element, text });
   }
   if (blocks.length === 0) return;
   const seenText = new Set<string>();
@@ -482,7 +515,7 @@ function detectEmbeddedCalendar(doc: Document, collector: Collector): void {
       collector.warn("EMBEDDED_CALENDAR_EMPTY", "An embedded VCALENDAR block contained no parsable events.", resource.id);
       continue;
     }
-    const selector = block.element.id ? `#${block.element.id}` : `${block.element.tagName.toLowerCase()}:nth-of-type(${block.ordinal + 1})`;
+    const selector = evidenceSelector(block.element);
     for (const event of parsed) {
       collector.addCandidate(
         resource,

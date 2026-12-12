@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 import { JSDOM } from "jsdom";
-import { detectDocument } from "../src/detectors/detect.js";
+import { detectDocument, parseIsoTime } from "../src/detectors/detect.js";
 import { parseIcsEvents } from "../src/detectors/embedded-ical.js";
 import { buildEventsIcs } from "../src/export/event-ics.js";
 import { mergeScan } from "../src/storage/merge.js";
-import { detectFixture, FIXED_TIME, fixture, PAGE_URL } from "./helpers.js";
+import { loadPage, detectFixture, FIXED_TIME, fixture, PAGE_URL } from "./helpers.js";
 
 function scan(html: string) {
   const doc = new JSDOM(html, { url: PAGE_URL }).window.document;
@@ -24,6 +24,16 @@ it("isolates nested scopes, resolves itemref, value classes and plain relative l
   expect(event("Show")).toMatchObject({ start: { value: "2026-12-06T13:00" }, fields: { location: "Venue", description: "Program" } });
   expect(payload.resources.filter(r => r.sourceUrl)).toHaveLength(3);
   expect(JSON.stringify(payload)).not.toContain("privatevalue");
+});
+
+it("resolves evidence on the captured page and rejects impossible structured times", () => {
+  const { payload } = detectFixture("extended.html");
+  const document = loadPage("extended.html");
+  for (const item of payload.evidence) expect(document.querySelectorAll(item.selector!).length).toBe(1);
+  for (const time of ["0100-02-29", "2026-04-31", "2026-04-01T25:00", "2026-04-01T08:00+10:60"]) {
+    expect(parseIsoTime(time).time).toBeUndefined();
+  }
+  expect(parseIsoTime("0004-02-29").time?.kind).toBe("date");
 });
 
 function exportIcs(source: string) {
