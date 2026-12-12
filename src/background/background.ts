@@ -1,335 +1,204 @@
-import type {
-  CandidateRecord,
-  EvidenceItem,
-  OriginalRecord,
-  ResourceRecord,
-  ScanPayload,
-} from "../shared/types.js";
-import type { CollectionSummary, ExtensionRequest, ExtensionResponse, FilePayload, ScanSummary } from "../shared/messages.js";
-import type { DetectContext, DetectionResult, EmbeddedOriginal } from "../detectors/detect.js";
+import type { CandidateRecord, OriginalVersion, ResourceRecord, ScanPayload } from "../shared/types.js";
+import { permittedRequest, type ExtensionRequest, type ExtensionResponse, type FilePayload } from "../shared/messages.js";
+import type { DetectContext, DetectionResult } from "../detectors/detect.js";
 import { parseIcsEvents } from "../detectors/embedded-ical.js";
-import { fnv1a } from "../detectors/ids.js";
-import { buildDiscoveryBundle } from "../export/discovery-bundle.js";
+import { idFactory } from "../detectors/ids.js";
+import { verifiedBundle, verifyOriginal } from "../export/discovery-bundle.js";
 import { buildEventsIcs } from "../export/event-ics.js";
 import { buildFeedList } from "../export/feed-list.js";
 import { bytesToBase64, sha256Hex } from "../shared/bytes.js";
-import { clearAll, countStored, getMeta, loadCollection, loadOriginals, saveCollection, saveOriginals, setMeta } from "../storage/db.js";
-import { mergeScan } from "../storage/merge.js";
+import { sanitizeMetadata } from "../shared/url.js";
+import { clearAll, collectionSummary, commitScan, loadCollection, loadSnapshot, loadVersion } from "../storage/db.js";
 import { DETECTOR_NAME, VERSION } from "../shared/version.js";
+import { fetchCalendar, FetchError, MAX_SCAN_BYTES, skipFetch } from "./fetch.js";
 
-const MAX_FETCH_BYTES = 5 * 1024 * 1024;
-const FETCH_TIMEOUT_MS = 15_000;
-const MAX_FETCHES_PER_SCAN = 5;
-const LAST_SCAN = "lastScan";
+class UserError extends Error {}
 
-let scanning = false;
-
-function isHttpUrl(url: string | undefined): url is string {
-  return typeof url === "string" && /^https?:\/\//i.test(url);
-}
-
-function sameOrigin(a: string, b: string): boolean {
+async function detectActivePage(windowId?: number): Promise<DetectionResult> {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  const unavailable = new UserError("This page cannot be scanned. Use the extension action on the active HTTP(S) page.");
+  if (tab?.id === undefined || (windowId !== undefined && tab.windowId !== windowId)) throw unavailable;
   try {
-    return new URL(a).origin === new URL(b).origin;
+    const [injection] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content/inject.js"] });
+    if (!injection?.documentId) throw unavailable;
+    const [scan] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id, documentIds: [injection.documentId] },
+      func: (scannedAt: string) => {
+        const bridge = (globalThis as unknown as { __purqiekDetect?: (input: DetectContext) => DetectionResult }).__purqiekDetect;
+        if (!bridge || !/^https?:$/.test(location.protocol)) return null;
+        return bridge({ pageUrl: location.href, pageTitle: document.title, scannedAt });
+      },
+      args: [new Date().toISOString()],
+    });
+    if (!scan?.result) throw unavailable;
+    return scan.result;
   } catch {
-    return false;
+    throw unavailable;
   }
 }
 
-async function scanActiveTab(): Promise<ScanSummary> {
-  const activeTabs = await chrome.tabs.query({ active: true });
-  let tabId: number | undefined;
-  let pageInfo: { href: string; title: string } | undefined;
-  for (const candidate of activeTabs) {
-    if (candidate.id === undefined) continue;
-    try {
-      const probe = await chrome.scripting.executeScript({
-        target: { tabId: candidate.id },
-        func: () => ({ href: location.href, title: document.title }),
-      });
-      const value = probe[0]?.result as { href: string; title: string } | undefined;
-      if (value && /^https?:\/\//i.test(value.href)) {
-        tabId = candidate.id;
-        pageInfo = value;
-        break;
-      }
-    } catch {
-      // The tab is not scriptable (browser page or no activeTab grant); try the next one.
-    }
-  }
-  if (tabId === undefined || !pageInfo) {
-    throw new Error("This page cannot be scanned. Open a regular http(s) page and try again.");
-  }
-  const pageUrl = pageInfo.href;
-  const context: DetectContext = {
-    pageUrl,
-    pageTitle: pageInfo.title,
-    scannedAt: new Date().toISOString(),
+function diagnostic(payload: ScanPayload, resource: ResourceRecord, code: string): void {
+  resource.diagnosticCodes = [...new Set([...(resource.diagnosticCodes ?? []), code])];
+  payload.warnings.push({ code, message: "Calendar capture was incomplete.", resourceId: resource.id });
+}
+
+async function capture(resourceId: string, bytes: Uint8Array, captureKind: "http-response" | "dom-text", now: string): Promise<OriginalVersion> {
+  return {
+    id: "", resourceId, source: "", captureKind,
+    capturedAt: now, firstSeen: now, lastSeen: now,
+    contentType: "text/calendar", encoding: "base64", sha256: await sha256Hex(bytes),
+    data: bytesToBase64(bytes), size: bytes.length,
   };
-  await chrome.scripting.executeScript({ target: { tabId }, files: ["content/inject.js"] });
-  const results = await chrome.scripting.executeScript({
-    target: { tabId },
-    func: (ctx: DetectContext) => {
-      const bridge = (globalThis as unknown as { __purqiekDetect?: (input: DetectContext) => DetectionResult }).__purqiekDetect;
-      return bridge ? bridge(ctx) : null;
-    },
-    args: [context],
-  });
-  const detection = results[0]?.result as DetectionResult | null | undefined;
-  if (!detection) throw new Error("The page scanner did not load. Reload the page and try again.");
-  const payload = detection.payload;
+}
 
-  const usedIds = new Set([...payload.candidates.map((candidate) => candidate.id), ...payload.evidence.map((item) => item.id)]);
-  const makeId = (prefix: string, seed: string): string => {
-    let attempt = 0;
-    let id = `${prefix}_${fnv1a(seed)}`;
-    while (usedIds.has(id)) {
-      attempt += 1;
-      id = `${prefix}_${fnv1a(`${seed}#${attempt}`)}`;
+async function scanActiveTab(windowId?: number) {
+  const { payload, embedded } = await detectActivePage(windowId);
+  const originals: OriginalVersion[] = [];
+  let remaining = MAX_SCAN_BYTES;
+  for (const snapshot of embedded) {
+    const bytes = new TextEncoder().encode(snapshot.text);
+    if (bytes.length > remaining || bytes.length > 6_000_000) {
+      const resource = payload.resources.find((item) => item.id === snapshot.resourceId);
+      if (resource) diagnostic(payload, resource, "DOM_ARCHIVE_LIMIT");
+      continue;
     }
-    usedIds.add(id);
-    return id;
-  };
-  const nextCandidateId = (seed: string) => makeId("evt", seed);
-  const nextEvidenceId = (seed: string) => makeId("evd", seed);
-
-  const originals: OriginalRecord[] = [];
-  for (const embedded of detection.embedded) {
-    originals.push(await originalFromText(embedded, pageUrl));
+    remaining -= bytes.length;
+    originals.push(await capture(snapshot.resourceId, bytes, "dom-text", payload.scannedAt));
   }
-
+  const budget = { attempts: 0, remaining: MAX_SCAN_BYTES };
   let fetched = 0;
   for (const resource of payload.resources) {
-    if (fetched >= MAX_FETCHES_PER_SCAN) break;
-    if (!isHttpUrl(resource.sourceUrl)) continue;
-    if (resource.detectionMethod === "webcal-link") continue;
-    if (resource.sensitiveUrl) {
-      resource.diagnosticCodes = [...new Set([...(resource.diagnosticCodes ?? []), "SENSITIVE_URL_NOT_FETCHED"])];
+    if (!resource.sourceUrl) continue;
+    const skip = resource.sensitiveUrl ? "SENSITIVE_URL_NOT_FETCHED" : skipFetch(resource.sourceUrl, payload.pageUrl, budget);
+    if (skip) {
+      diagnostic(payload, resource, skip);
       continue;
     }
-    if (!sameOrigin(pageUrl, resource.sourceUrl)) {
-      resource.diagnosticCodes = [...new Set([...(resource.diagnosticCodes ?? []), "CROSS_ORIGIN_NOT_FETCHED"])];
-      continue;
-    }
-    fetched += 1;
     try {
-      const fetchedFile = await fetchCalendar(resource.sourceUrl);
-      const sha256 = await sha256Hex(fetchedFile.bytes);
-      resource.contentAccess = "parsed";
-      resource.contentType = "text/calendar";
-      resource.sha256 = sha256;
-      resource.size = fetchedFile.bytes.byteLength;
+      const { bytes, text } = await fetchCalendar(resource.sourceUrl, payload.pageUrl, budget);
       resource.fetchedAt = new Date().toISOString();
-      originals.push({
-        id: `org_${fnv1a(`${resource.id}|original`)}`,
-        resourceId: resource.id,
-        contentType: "text/calendar",
-        sha256,
-        encoding: "base64",
-        data: bytesToBase64(fetchedFile.bytes),
-        size: fetchedFile.bytes.byteLength,
-      });
-      attachFetchedEvents(payload, resource, fetchedFile.text, nextCandidateId, nextEvidenceId);
+      originals.push(await capture(resource.id, bytes, "http-response", resource.fetchedAt));
+      fetched++;
+      resource.contentAccess = "read";
+      resource.contentType = "text/calendar";
+      attachFetchedEvents(payload, resource, text);
     } catch (error) {
-      const code = error instanceof FetchError ? error.code : "FETCH_FAILED";
-      resource.contentAccess = "inaccessible";
-      resource.diagnosticCodes = [...new Set([...(resource.diagnosticCodes ?? []), code])];
-      payload.warnings.push({ code, message: `A linked calendar could not be read (${code}).`, resourceId: resource.id });
+      resource.contentAccess = error instanceof FetchError ? "inaccessible" : "error";
+      diagnostic(payload, resource, error instanceof FetchError ? error.code : "CALENDAR_PROCESSING_FAILED");
     }
   }
-
-  const previous = await loadCollection();
-  const now = new Date().toISOString();
-  const merged = mergeScan(payload, previous, now);
-  await saveCollection(merged.collection);
-  await saveOriginals(originals);
-
-  const summary: ScanSummary = {
-    pageUrl,
-    pageTitle: context.pageTitle,
-    scannedAt: context.scannedAt,
-    resources: payload.resources.length,
-    candidates: payload.candidates.length,
-    fetched,
-    addedEvents: merged.addedEvents,
-    updatedEvents: merged.updatedEvents,
-    conflicts: merged.conflicts,
-    storedEvents: merged.collection.events.length,
-    warnings: payload.warnings.map((warning) => warning.code),
-  };
-  await setMeta(LAST_SCAN, summary);
-  void chrome.runtime.sendMessage({ type: "collection-changed" }).catch(() => undefined);
-  return summary;
+  for (const warning of payload.warnings) {
+    if (!warning.resourceId) continue;
+    const row = payload.resources.find((item) => item.id === warning.resourceId);
+    if (row) row.diagnosticCodes = [...new Set([...(row.diagnosticCodes ?? []), warning.code])];
+  }
+  return commitScan(sanitizeMetadata(payload), originals, new Date().toISOString(), fetched);
 }
 
-class FetchError extends Error {
-  constructor(readonly code: string, message: string) {
-    super(message);
+function attachFetchedEvents(payload: ScanPayload, resource: ResourceRecord, text: string): void {
+  const diagnostics: string[] = [];
+  const parsed = parseIcsEvents(text, diagnostics);
+  payload.candidates = payload.candidates.filter((candidate) => candidate.resourceId !== resource.id);
+  payload.evidence = payload.evidence.filter((item) => item.resourceId !== resource.id);
+  if (!parsed.length) diagnostics.push("NO_EVENTS_PARSED");
+  if (payload.candidates.length + parsed.length > 500) diagnostics.push("SCAN_EVENT_LIMIT");
+  const kept = parsed.slice(0, Math.max(0, 500 - payload.candidates.length));
+  const coverage = payload.coverage.find((item) => item.resourceId === resource.id);
+  if (coverage) {
+    coverage.scope = diagnostics.length ? "partial" : "complete";
+    coverage.basis = "VEVENT scan of linked calendar response";
   }
-}
-
-async function fetchCalendar(url: string): Promise<{ bytes: Uint8Array; text: string }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, { credentials: "omit", cache: "no-store", signal: controller.signal, redirect: "follow" });
-    if (!response.ok) throw new FetchError(`HTTP_${response.status}`, `HTTP ${response.status}`);
-    const buffer = await response.arrayBuffer();
-    if (buffer.byteLength > MAX_FETCH_BYTES) throw new FetchError("RESPONSE_TOO_LARGE", "Response exceeded the size limit.");
-    const bytes = new Uint8Array(buffer);
-    const text = new TextDecoder().decode(bytes);
-    if (!/BEGIN:VCALENDAR/i.test(text.slice(0, 4096))) throw new FetchError("NOT_A_CALENDAR", "Response was not an iCalendar document.");
-    return { bytes, text };
-  } catch (error) {
-    if (error instanceof FetchError) throw error;
-    if (error instanceof DOMException && error.name === "AbortError") throw new FetchError("FETCH_TIMEOUT", "The request timed out.");
-    throw new FetchError("FETCH_FAILED", String((error as { message?: unknown }).message ?? error));
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function attachFetchedEvents(
-  payload: ScanPayload,
-  resource: ResourceRecord,
-  text: string,
-  nextCandidateId: (seed: string) => string,
-  nextEvidenceId: (seed: string) => string,
-): void {
-  const parsed = parseIcsEvents(text);
-  const stale = new Set(payload.candidates.filter((candidate) => candidate.resourceId === resource.id).map((candidate) => candidate.id));
-  payload.candidates = payload.candidates.filter((candidate) => !stale.has(candidate.id));
-  payload.evidence = payload.evidence.filter((item) => !(item.candidateId && stale.has(item.candidateId)));
-  if (parsed.length === 0) {
-    resource.contentAccess = "error";
-    resource.diagnosticCodes = [...new Set([...(resource.diagnosticCodes ?? []), "NO_EVENTS_PARSED"])];
-    return;
-  }
-  for (const [index, event] of parsed.entries()) {
-    const evidenceId = nextEvidenceId(`${resource.id}|link|${index}`);
-    const candidateId = nextCandidateId(`${resource.id}|link|${index}|${event.uid ?? ""}`);
+  for (const code of diagnostics) diagnostic(payload, resource, code);
+  if (kept.length) resource.contentAccess = "parsed";
+  const candidateId = idFactory("evt");
+  for (const event of kept) {
+    const id = candidateId(JSON.stringify([resource.id, "link", event]));
     const candidate: CandidateRecord = {
-      id: candidateId,
-      resourceId: resource.id,
-      timeSemantics: event.semantics,
-      evidenceId,
-      detector: { name: DETECTOR_NAME, version: VERSION },
-      status: event.status,
-      warnings: event.warnings,
+      id, resourceId: resource.id,
+      timeSemantics: event.semantics, evidenceId: "evd_" + id.slice(4),
+      detector: { name: DETECTOR_NAME, version: VERSION }, status: event.status, warnings: event.warnings,
+      uid: event.uid, recurrenceId: event.recurrenceId, title: event.summary, fields: event.fields,
+      start: event.start, end: event.end,
     };
-    if (event.uid) candidate.uid = event.uid;
-    if (event.recurrenceId) candidate.recurrenceId = event.recurrenceId;
-    if (event.summary) candidate.title = event.summary;
-    if (event.start) candidate.start = event.start;
-    if (event.end) candidate.end = event.end;
-    const evidence: EvidenceItem = {
-      id: evidenceId,
-      resourceId: resource.id,
-      candidateId,
-      sourceKind: "link",
-      pageUrl: resource.pageUrl,
-      textSnippet: resource.sourceUrl,
-    };
+    payload.evidence.push({
+      id: candidate.evidenceId, resourceId: resource.id, candidateId: candidate.id,
+      sourceKind: "link", pageUrl: resource.pageUrl, textSnippet: resource.sourceUrl?.slice(0, 280),
+    });
     payload.candidates.push(candidate);
-    payload.evidence.push(evidence);
   }
-  payload.stats.eventsFound += parsed.length;
+  payload.stats.eventsFound += kept.length;
 }
 
-async function originalFromText(embedded: EmbeddedOriginal, pageUrl: string): Promise<OriginalRecord> {
-  const bytes = new TextEncoder().encode(embedded.text);
-  return {
-    id: `org_${fnv1a(`${embedded.resourceId}|embedded`)}`,
-    resourceId: embedded.resourceId,
-    contentType: "text/calendar",
-    sha256: await sha256Hex(bytes),
-    encoding: "base64",
-    data: bytesToBase64(bytes),
-    size: bytes.byteLength,
-  };
-}
-
-async function collectionSummary(): Promise<CollectionSummary> {
-  const counts = await countStored();
-  const lastScan = await getMeta<ScanSummary>(LAST_SCAN);
-  return { ...counts, ...(lastScan ? { lastScan } : {}) };
-}
-
-async function downloadText(text: string, filename: string, mime: string): Promise<FilePayload> {
+function downloadText(text: string, filename: string, mime: string): FilePayload {
   const bytes = new TextEncoder().encode(text);
+  if (bytes.length > 32 * 1024 * 1024) throw new UserError("Export exceeds 32 MiB. Try excluding original bytes.");
   return { filename, mime, base64: bytesToBase64(bytes) };
 }
 
-function stamp(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-async function handleExport(kind: "bundle" | "events" | "feeds"): Promise<FilePayload> {
+async function handleExport(message: Extract<ExtensionRequest, { type: `export-${string}` }>): Promise<FilePayload> {
+  const now = new Date().toISOString();
+  const prefix = `purqiek-${now.slice(0, 10)}-`;
+  if (message.type === "export-original") {
+    const version = await loadVersion(message.versionId);
+    await verifyOriginal(version);
+    return { filename: prefix + version.captureKind + "-" + version.id + ".ics", mime: "text/calendar", base64: version.data };
+  }
+  if (message.type === "export-bundle") {
+    const snapshot = await loadSnapshot(message.includeOriginals === true);
+    const bundle = await verifiedBundle({ ...snapshot, createdAt: now });
+    return downloadText(JSON.stringify(bundle, null, 2) + "\n", prefix + "discovery-bundle.json", "application/json");
+  }
   const collection = await loadCollection();
-  if (kind === "bundle") {
-    const originals = await loadOriginals();
-    const bundle = buildDiscoveryBundle({
-      resources: collection.resources,
-      events: collection.events,
-      originals,
-      createdAt: new Date().toISOString(),
-    });
-    return downloadText(`${JSON.stringify(bundle, null, 2)}\n`, `purqiek-${stamp()}-discovery-bundle.json`, "application/json");
+  if (message.type === "export-events") {
+    const events = buildEventsIcs(collection.events, { now });
+    if (events.included.length === 0) throw new UserError("No events are safe to export. Review the exclusions in the Exports tab.");
+    return downloadText(events.text, prefix + "events.ics", "text/calendar");
   }
-  if (kind === "events") {
-    const result = buildEventsIcs(collection.events, { now: new Date().toISOString() });
-    return downloadText(result.text, `purqiek-${stamp()}-events.ics`, "text/calendar");
-  }
-  const feeds = buildFeedList(collection.resources);
-  return downloadText(feeds.text, `purqiek-${stamp()}-feeds.txt`, "text/plain");
+  return downloadText(buildFeedList(collection.resources).text, prefix + "feeds.txt", "text/plain");
 }
 
-async function handleOriginal(resourceId: string): Promise<FilePayload> {
-  const originals = await loadOriginals();
-  const original = originals.find((item) => item.resourceId === resourceId);
-  if (!original) throw new Error("No original bytes are stored for this resource.");
-  return { filename: `purqiek-original-${resourceId}.ics`, mime: "text/calendar", base64: original.data };
+let writing = false;
+
+async function handleRequest(message: ExtensionRequest, windowId?: number) {
+  if (message.type === "get-collection") return collectionSummary();
+  if (message.type !== "scan" && message.type !== "clear") return handleExport(message);
+  if (writing) throw new UserError("A scan or clear is in progress. Try again after it finishes.");
+  writing = true;
+  try {
+    const summary = message.type === "scan"
+      ? await scanActiveTab(windowId)
+      : await clearAll().then(collectionSummary);
+    void chrome.runtime.sendMessage({ type: "collection-changed" }).catch(() => undefined);
+    return summary;
+  } finally {
+    writing = false;
+  }
 }
 
-chrome.runtime.onMessage.addListener((message: ExtensionRequest, _sender, sendResponse: (response: ExtensionResponse) => void) => {
-  void (async () => {
-    try {
-      switch (message.type) {
-        case "scan": {
-          if (scanning) throw new Error("A scan is already running.");
-          scanning = true;
-          try {
-            sendResponse({ ok: true, data: await scanActiveTab() });
-          } finally {
-            scanning = false;
-          }
-          return;
-        }
-        case "get-collection":
-          sendResponse({ ok: true, data: await collectionSummary() });
-          return;
-        case "export-bundle":
-        case "export-events":
-        case "export-feeds":
-          sendResponse({ ok: true, data: await handleExport(message.type.replace("export-", "") as "bundle" | "events" | "feeds") });
-          return;
-        case "export-original":
-          sendResponse({ ok: true, data: await handleOriginal(message.resourceId) });
-          return;
-        case "clear":
-          await clearAll();
-          sendResponse({ ok: true, data: await collectionSummary() });
-          return;
-        default:
-          sendResponse({ ok: false, error: "Unknown request." });
-      }
-    } catch (error) {
-      sendResponse({ ok: false, error: String((error as { message?: unknown }).message ?? error) });
-    }
-  })();
+function describeError(error: unknown): string {
+  if (error instanceof UserError) return error.message;
+  if (error instanceof DOMException && error.name === "QuotaExceededError") return "Storage quota exceeded. The scan was rolled back.";
+  if (error instanceof Error) {
+    if (error.message === "DATABASE_UPGRADE_BLOCKED") return "Close other Purqiek views to finish upgrading the collection.";
+    if (error.message === "BUNDLE_CAPTURE_LIMIT") return "Too many current captures. Export metadata and download originals individually.";
+    if (error.message === "BUNDLE_RECORD_LIMIT") return "This collection exceeds the Discovery Bundle record limit.";
+    if (/^(?:INVALID_|MISSING_)/.test(error.message)) return "Integrity check failed. No file was written.";
+  }
+  return "The operation failed. Check local storage and try again.";
+}
+
+chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse: (response: ExtensionResponse) => void) => {
+  if (!permittedRequest(message, sender, chrome.runtime.id)) {
+    sendResponse({ ok: false, error: "Request denied." });
+    return false;
+  }
+  void handleRequest(message, sender.tab?.windowId).then(
+    (data) => sendResponse({ ok: true, data }),
+    (error: unknown) => sendResponse({ ok: false, error: describeError(error) }),
+  );
   return true;
 });
 
-void chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(() => {
   void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
 });

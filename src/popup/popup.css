@@ -67,13 +67,13 @@ a { color: var(--accent); }
 .notice.warn { border-left-color: var(--warn); }
 .notice.bad { border-left-color: var(--bad); }
 .muted { color: var(--muted); }
-.mono { font-family: var(--mono); font-size: 12px; }
+.mono { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
 
 table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); }
 th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 13px; }
 th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: #fbfaf6; }
 tr:last-child td { border-bottom: none; }
-td.url { max-width: 360px; overflow-wrap: anywhere; }
+.url { max-width: 360px; overflow-wrap: anywhere; }
 .badge { display: inline-block; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; font-size: 11px; background: #faf9f5; }
 .badge.warn { border-color: #d9c39a; color: var(--warn); }
 .badge.bad { border-color: #d9b1ab; color: var(--bad); }

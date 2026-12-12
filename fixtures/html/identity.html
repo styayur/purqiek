@@ -1,0 +1,31 @@
+<!doctype html>
+<title>Identity and redaction</title>
+<script type="application/ld+json">
+[
+  {"@type":"Event","@id":"https://example.org/id?jwt=example-sealed-value","name":"Same","startDate":"2026-01-01"},
+  {"@type":"Event","@id":"https://example.org/id?jwt=other","name":"Same","startDate":"2026-01-01"}
+]
+</script>
+<a href="/a.ics">same</a>
+<a href="/a.ics?jwt=example-sealed-value">same</a>
+<a href="/a.ics?jwt=other">same</a>
+<pre>BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example//Calendar 1//EN
+BEGIN:VEVENT
+UID:same-uid
+DTSTAMP:20260101T000000Z
+DTSTART:20260102T083000Z
+SUMMARY:First
+END:VEVENT
+END:VCALENDAR</pre>
+<pre>BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example//Calendar 2//EN
+BEGIN:VEVENT
+UID:same-uid
+DTSTAMP:20260101T000000Z
+DTSTART:20260102T083000Z
+SUMMARY:Second
+END:VEVENT
+END:VCALENDAR</pre>

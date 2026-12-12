@@ -1,201 +1,175 @@
 import type {
-  CandidateRecord,
-  ContentAccess,
-  CoverageRecord,
-  ResourceRecord,
-  ScanPayload,
-  StoredEvent,
-  StoredResource,
+  CandidateRecord, ContentAccess, EvidenceItem, OriginalVersion, ResourceRecord,
+  ScanPayload, StoredEvent, StoredResource, TimeValue,
 } from "../shared/types.js";
-import { fnv1a } from "../detectors/ids.js";
+import { digestId } from "../detectors/ids.js";
+import { isSensitiveUrl, sanitizeMetadata } from "../shared/url.js";
 
 export interface StoredCollection {
   resources: StoredResource[];
   events: StoredEvent[];
 }
 
-const ACCESS_RANK: Record<ContentAccess, number> = {
-  parsed: 5,
-  read: 4,
-  "awaiting-permission": 3,
-  "not-read": 2,
-  inaccessible: 1,
-  error: 0,
-};
-
-export function resourceIdentityKey(resource: ResourceRecord): string {
-  if (resource.sourceUrl) return `url|${resource.sourceUrl}`;
-  return `page|${resource.pageUrl}|${resource.detectionMethod}|${resource.title ?? resource.resourceType}`;
-}
-
-export function eventIdentityKey(candidate: CandidateRecord, resource: ResourceRecord | undefined): string {
-  const uid = candidate.uid?.trim();
-  const recurrence = candidate.recurrenceId?.trim();
-  if (uid) return recurrence ? `uid|${uid}|rid|${recurrence}` : `uid|${uid}`;
-  const scope = resource ? resourceIdentityKey(resource) : candidate.resourceId;
-  return `page|${scope}|${candidate.id}`;
-}
-
-export function candidateFingerprint(candidate: CandidateRecord): string {
-  return fnv1a(
-    [
-      candidate.title ?? "",
-      candidate.start?.kind ?? "",
-      candidate.start?.value ?? "",
-      candidate.start?.timezone ?? "",
-      candidate.start?.offset ?? "",
-      candidate.end?.kind ?? "",
-      candidate.end?.value ?? "",
-      candidate.timeSemantics,
-      candidate.status,
-    ].join("\u0001"),
-  );
-}
-
-function mergeAccess(a: ContentAccess, b: ContentAccess): ContentAccess {
-  return ACCESS_RANK[a] >= ACCESS_RANK[b] ? a : b;
-}
-
-function mergeResource(previous: StoredResource, next: ResourceRecord, coverage: CoverageRecord | undefined, pageUrl: string, now: string): StoredResource {
-  const merged: StoredResource = {
-    ...previous,
-    contentAccess: mergeAccess(previous.contentAccess, next.contentAccess),
-    sources: previous.sources.includes(pageUrl) ? previous.sources : [...previous.sources, pageUrl],
-    lastSeen: now,
-  };
-  if (!merged.title && next.title) merged.title = next.title;
-  if (!merged.contentType && next.contentType) merged.contentType = next.contentType;
-  if (next.sha256) merged.sha256 = next.sha256;
-  if (next.size !== undefined) merged.size = next.size;
-  if (next.fetchedAt) merged.fetchedAt = next.fetchedAt;
-  if (next.sensitiveUrl) merged.sensitiveUrl = true;
-  if (next.diagnosticCodes?.length) {
-    merged.diagnosticCodes = [...new Set([...(previous.diagnosticCodes ?? []), ...next.diagnosticCodes])];
-  }
-  if (next.warnings?.length) {
-    merged.warnings = [...new Set([...(previous.warnings ?? []), ...next.warnings])];
-  }
-  if (coverage) merged.coverageRecord = coverage;
-  return merged;
-}
-
-function newStoredEvent(
-  candidate: CandidateRecord,
-  identityKey: string,
-  pageUrl: string,
-  pageTitle: string,
-  now: string,
-  evidenceByCandidate: Map<string, ScanPayload["evidence"][number]>,
-): StoredEvent {
-  const event: StoredEvent = {
-    ...candidate,
-    identityKey,
-    fingerprint: candidateFingerprint(candidate),
-    conflict: false,
-    sources: [pageUrl],
-    pageTitle,
-    firstSeen: now,
-    lastSeen: now,
-  };
-  const evidence = evidenceByCandidate.get(candidate.id);
-  if (evidence) event.evidenceItem = { ...evidence };
-  return event;
-}
-
 export interface MergeResult {
   collection: StoredCollection;
+  resourceIdMap: Map<string, string>;
   addedEvents: number;
   updatedEvents: number;
   conflicts: number;
   addedResources: number;
 }
 
-/** Merges one page scan into the stored collection. Same identity + same content updates
- * timestamps; same identity with different content is preserved as a conflict, never dropped. */
-export function mergeScan(payload: ScanPayload, previous: StoredCollection, now: string): MergeResult {
-  const resources = previous.resources.map((resource) => ({ ...resource, sources: [...resource.sources] }));
-  const events = previous.events.map((event) => ({ ...event, sources: [...event.sources], warnings: [...event.warnings] }));
-  const resourceById = new Map<string, ResourceRecord>();
-  const coverageByResource = new Map<string, CoverageRecord>();
-  for (const coverage of payload.coverage) coverageByResource.set(coverage.resourceId, coverage);
-  const evidenceByCandidate = new Map<string, ScanPayload["evidence"][number]>();
-  for (const evidence of payload.evidence) {
-    if (evidence.candidateId) evidenceByCandidate.set(evidence.candidateId, evidence);
-  }
+const ACCESS_RANK: Record<ContentAccess, number> = {
+  parsed: 5, read: 4, "awaiting-permission": 3, "not-read": 2, inaccessible: 1, error: 0,
+};
 
-  const byIdentity = new Map(resources.map((resource) => [resource.identityKey, resource]));
-  let addedResources = 0;
-  for (const resource of payload.resources) {
-    const identity = resourceIdentityKey(resource);
-    resourceById.set(resource.id, resource);
-    const existing = byIdentity.get(identity);
-    const coverage = coverageByResource.get(resource.id);
-    if (existing) {
-      const index = resources.indexOf(existing);
-      const merged = mergeResource(existing, resource, coverage, payload.pageUrl, now);
-      resources[index] = merged;
-      byIdentity.set(identity, merged);
-    } else {
-      const stored: StoredResource = {
-        ...resource,
-        identityKey: identity,
-        sources: [payload.pageUrl],
-        firstSeen: now,
-        lastSeen: now,
-      };
-      if (coverage) stored.coverageRecord = coverage;
-      resources.push(stored);
-      byIdentity.set(identity, stored);
-      addedResources += 1;
+export function resourceIdentityKey(resource: ResourceRecord): string {
+  if (resource.sourceUrl && !resource.sensitiveUrl && !isSensitiveUrl(resource.sourceUrl)) {
+    return digestId(JSON.stringify(["url", resource.sourceUrl]));
+  }
+  // Detector IDs bind to content or unredacted source, before any URL projection.
+  return digestId(JSON.stringify([resource.detectionMethod, resource.id]));
+}
+
+function timeTuple(time?: TimeValue) {
+  return time && [time.kind, time.value, time.timezone, time.offset];
+}
+
+export function candidateFingerprint(candidate: CandidateRecord): string {
+  const fields = Object.entries(candidate.fields ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return digestId(JSON.stringify([
+    candidate.uid, candidate.recurrenceId, candidate.title, timeTuple(candidate.start), timeTuple(candidate.end),
+    candidate.timeSemantics, candidate.status, fields,
+  ]));
+}
+
+export function eventIdentityKey(candidate: CandidateRecord, resource?: ResourceRecord): string {
+  const scope = resource ? "res_" + resourceIdentityKey(resource) : candidate.resourceId;
+  const identity = candidate.uid === "[redacted]" || !candidate.uid && candidate.warnings.some((warning) => warning.startsWith("redacted-"))
+    ? ["redacted", candidate.id]
+    : candidate.uid?.trim()
+    ? ["uid", candidate.uid, candidate.recurrenceId]
+    : ["body", candidateFingerprint(candidate)];
+  return digestId(JSON.stringify([scope, ...identity]));
+}
+
+function union(first: string[] = [], second: string[] = []): string[] {
+  return [...new Set([...first, ...second])];
+}
+
+function mergeResource(
+  previous: StoredResource | undefined, next: ResourceRecord,
+  coverage: ScanPayload["coverage"][number], identityKey: string, now: string,
+): StoredResource {
+  const id = previous?.id ?? `res_${identityKey}`;
+  const coverageId = `cov_${identityKey}`;
+  const keepPrior = previous && ACCESS_RANK[previous.contentAccess] > ACCESS_RANK[next.contentAccess];
+  return {
+    ...previous, ...next,
+    id, identityKey, coverageId,
+    ...(isSensitiveUrl(next.sourceUrl) ? { sensitiveUrl: true } : {}),
+    contentAccess: keepPrior ? previous.contentAccess : next.contentAccess,
+    sources: union(previous?.sources, [next.pageUrl]),
+    firstSeen: previous?.firstSeen ?? now, lastSeen: now,
+    diagnosticCodes: union(previous?.diagnosticCodes, next.diagnosticCodes),
+    warnings: union(previous?.warnings, next.warnings),
+    coverageRecord: keepPrior && previous.coverageRecord
+      ? previous.coverageRecord : { ...coverage, id: coverageId, resourceId: id },
+  };
+}
+
+function remapEvent(
+  candidate: CandidateRecord, evidence: EvidenceItem, resourceId: string,
+  identityKey: string, fingerprint: string, group: string,
+  payload: ScanPayload, now: string, conflict: boolean,
+): StoredEvent {
+  const hash = digestId(JSON.stringify([group, fingerprint]));
+  const id = `evt_${hash}`;
+  const evidenceId = `evd_${hash}`;
+  return {
+    ...candidate, id, resourceId, evidenceId, identityKey, fingerprint, conflict,
+    ...(conflict ? { conflictGroup: group } : {}),
+    sources: [payload.pageUrl], pageTitle: payload.pageTitle,
+    firstSeen: now, lastSeen: now,
+    evidenceItem: { ...evidence, id: evidenceId, resourceId, candidateId: id },
+  };
+}
+
+/** Unchanged rows keep their references so the commit only writes touched records. */
+export function mergeScan(input: ScanPayload, previous: StoredCollection, now: string): MergeResult {
+  const payload = sanitizeMetadata(input);
+  const resources = new Map(previous.resources.map((item) => [item.identityKey, item]));
+  const events = new Map(previous.events.map((item) => [item.identityKey, item]));
+  const coverage = new Map(payload.coverage.map((item) => [item.id, item]));
+  const evidence = new Map(payload.evidence.map((item) => [item.id, item]));
+  const resourceIdMap = new Map<string, string>();
+  const seen = new Set<string>();
+  if (coverage.size !== payload.coverage.length || evidence.size !== payload.evidence.length) {
+    throw new Error("DUPLICATE_SCAN_REFERENCE");
+  }
+  for (const item of payload.resources) {
+    const observed = coverage.get(item.coverageId);
+    if (!observed || observed.resourceId !== item.id || resourceIdMap.has(item.id)) {
+      throw new Error("INVALID_RESOURCE_REFERENCE");
     }
+    const key = resourceIdentityKey(item);
+    const stored = mergeResource(resources.get(key), item, observed, key, now);
+    resources.set(key, stored);
+    resourceIdMap.set(item.id, stored.id);
   }
-
-  const eventsByIdentity = new Map(events.map((event) => [event.identityKey, event]));
-  let addedEvents = 0;
   let updatedEvents = 0;
   let conflicts = 0;
+  const occurrences = new Map<string, number>();
   for (const candidate of payload.candidates) {
-    const resource = resourceById.get(candidate.resourceId);
-    const baseIdentity = eventIdentityKey(candidate, resource);
+    const resourceId = resourceIdMap.get(candidate.resourceId);
+    const item = evidence.get(candidate.evidenceId);
+    if (!resourceId || !item || item.resourceId !== candidate.resourceId || item.candidateId !== candidate.id || seen.has(candidate.id)) {
+      throw new Error("INVALID_CANDIDATE_REFERENCE");
+    }
+    seen.add(candidate.id);
+    const mapped = { ...candidate, resourceId };
+    let group = eventIdentityKey(mapped);
+    if (!candidate.uid) {
+      const occurrence = occurrences.get(group) ?? 0;
+      occurrences.set(group, occurrence + 1);
+      if (occurrence) group = digestId(JSON.stringify([group, occurrence]));
+    }
     const fingerprint = candidateFingerprint(candidate);
-    const exact = events.find((event) => event.identityKey === baseIdentity || (event.conflictGroup === baseIdentity && event.identityKey.startsWith(`${baseIdentity}#`)));
-    const sameContent = exact && exact.fingerprint === fingerprint ? exact : undefined;
-    if (sameContent) {
-      sameContent.lastSeen = now;
-      if (!sameContent.sources.includes(payload.pageUrl)) sameContent.sources.push(payload.pageUrl);
-      for (const warning of candidate.warnings) if (!sameContent.warnings.includes(warning)) sameContent.warnings.push(warning);
-      updatedEvents += 1;
+    const first = events.get(group);
+    const key = !first || first.fingerprint === fingerprint ? group : `${group}#${fingerprint}`;
+    const existing = events.get(key);
+    if (existing) {
+      events.set(key, {
+        ...existing, lastSeen: now, sources: union(existing.sources, [payload.pageUrl]),
+        warnings: union(existing.warnings, candidate.warnings),
+      });
+      updatedEvents++;
       continue;
     }
-    const variant = events.find(
-      (event) => event.conflictGroup === baseIdentity && event.identityKey.startsWith(`${baseIdentity}#`) && event.fingerprint === fingerprint,
-    );
-    if (variant) {
-      variant.lastSeen = now;
-      if (!variant.sources.includes(payload.pageUrl)) variant.sources.push(payload.pageUrl);
-      updatedEvents += 1;
-      continue;
+    if (first) {
+      events.set(group, { ...first, conflict: true, conflictGroup: group });
+      conflicts++;
     }
-    const hasCanonical = eventsByIdentity.has(baseIdentity);
-    let identityKey = baseIdentity;
-    if (hasCanonical) {
-      const canonical = eventsByIdentity.get(baseIdentity)!;
-      canonical.conflict = true;
-      canonical.conflictGroup = baseIdentity;
-      let attempt = conflicts + 1;
-      while (events.some((event) => event.identityKey === `${baseIdentity}#c${attempt}`)) attempt += 1;
-      identityKey = `${baseIdentity}#c${attempt}`;
-      conflicts += 1;
-    }
-    const stored = newStoredEvent(candidate, identityKey, payload.pageUrl, payload.pageTitle, now, evidenceByCandidate);
-    if (hasCanonical) {
-      stored.conflict = true;
-      stored.conflictGroup = baseIdentity;
-    }
-    events.push(stored);
-    eventsByIdentity.set(identityKey, stored);
-    addedEvents += 1;
+    events.set(key, remapEvent(candidate, item, resourceId, key, fingerprint, group, payload, now, Boolean(first)));
   }
+  return {
+    collection: { resources: [...resources.values()], events: [...events.values()] },
+    resourceIdMap, conflicts, updatedEvents,
+    addedEvents: events.size - previous.events.length,
+    addedResources: resources.size - previous.resources.length,
+  };
+}
 
-  return { collection: { resources, events }, addedEvents, updatedEvents, conflicts, addedResources };
+export function remapOriginals(versions: OriginalVersion[], merged: MergeResult): OriginalVersion[] {
+  const resources = new Map(merged.collection.resources.map((resource) => [resource.id, resource]));
+  return versions.map((version) => {
+    const resourceId = merged.resourceIdMap.get(version.resourceId);
+    const resource = resourceId ? resources.get(resourceId) : undefined;
+    if (!resource || !resourceId) throw new Error("INVALID_ORIGINAL_REFERENCE");
+    const id = `org_${digestId(JSON.stringify([resourceId, version.captureKind, version.sha256]))}`;
+    resource.currentVersionId = id;
+    resource.sha256 = version.sha256;
+    resource.size = version.size;
+    return { ...version, id, resourceId, source: resource.sourceUrl ?? resource.pageUrl };
+  });
 }

@@ -35,6 +35,7 @@ export interface ResourceRecord {
 }
 
 export interface CandidateRecord {
+  fields?: Record<string, string | string[]>;
   id: string;
   resourceId: string;
   uid?: string;
@@ -77,6 +78,16 @@ export interface OriginalRecord {
   size: number;
 }
 
+export interface OriginalVersion extends OriginalRecord {
+  captureKind: "http-response" | "dom-text" | "legacy-unknown";
+  source: string;
+  capturedAt?: string;
+  firstSeen?: string;
+  lastSeen?: string;
+}
+
+export type VersionInfo = Omit<OriginalVersion, "data">;
+
 export interface BundleWarning {
   code: string;
   message: string;
@@ -117,6 +128,7 @@ export interface ScanPayload {
 }
 
 export interface StoredResource extends ResourceRecord {
+  currentVersionId?: string;
   identityKey: string;
   sources: string[];
   firstSeen: string;

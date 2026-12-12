@@ -53,8 +53,8 @@ scanButton.addEventListener("click", async () => {
     if (summary.warnings.length > 0) bits.push(`warnings: ${summary.warnings.join(", ")}`);
     setStatus(bits.join(" · "));
     await refresh();
-  } catch (error) {
-    setStatus(String((error as { message?: unknown }).message ?? error), true);
+  } catch {
+    setStatus("Scan failed. Reopen the extension and try again.", true);
   } finally {
     scanButton.disabled = false;
   }
