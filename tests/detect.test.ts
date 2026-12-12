@@ -116,6 +116,18 @@ describe("detectDocument", () => {
     expect(hostileEvent?.warnings).toContain("unparsed-time");
   });
 
+  it("records RSS and Atom declared feed links as unread calendar feeds", () => {
+    const { payload } = detectFixture("feed-links.html");
+    const feeds = payload.resources.filter((resource) => resource.resourceType === "calendar-feed");
+    expect(feeds).toHaveLength(2);
+    expect(feeds.map((resource) => resource.contentType)).toEqual(["application/rss+xml", "application/atom+xml"]);
+    expect(feeds.map((resource) => resource.title)).toEqual(["Event RSS", "Event Atom"]);
+    expect(feeds.every((resource) => resource.contentAccess === "not-read")).toBe(true);
+    const ics = payload.resources.find((resource) => resource.resourceType === "calendar-file");
+    expect(ics?.detectionMethod).toBe("alternate-link");
+    expect(ics?.sourceUrl?.endsWith("/feeds/xcal.ics")).toBe(true);
+  });
+
   it("returns an empty payload for pages without calendar data", () => {
     const { payload } = detectFixture("empty.html");
     expect(payload.resources).toHaveLength(0);

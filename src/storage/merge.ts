@@ -64,11 +64,13 @@ function mergeResource(
   const id = previous?.id ?? `res_${identityKey}`;
   const coverageId = `cov_${identityKey}`;
   const keepPrior = previous && ACCESS_RANK[previous.contentAccess] > ACCESS_RANK[next.contentAccess];
+  const webcal = next.detectionMethod === "webcal-link";
   return {
     ...previous, ...next,
     id, identityKey, coverageId,
     ...(isSensitiveUrl(next.sourceUrl) ? { sensitiveUrl: true } : {}),
     contentAccess: keepPrior ? previous.contentAccess : next.contentAccess,
+    ...(webcal ? { webcalState: previous?.webcalState ?? "discovered" } : {}),
     sources: union(previous?.sources, [next.pageUrl]),
     firstSeen: previous?.firstSeen ?? now, lastSeen: now,
     diagnosticCodes: union(previous?.diagnosticCodes, next.diagnosticCodes),

@@ -446,8 +446,10 @@ function detectLinks(doc: Document, collector: Collector, seen: Set<string>): vo
     if (!rawHref) continue;
     const kind = linkKind(rawHref);
     if (!kind) continue;
-    const type = element.getAttribute("type") ?? undefined;
-    if (kind === "http" && !looksLikeCalendarLink(rawHref, type)) continue;
+    const rawType = element.getAttribute("type") ?? undefined;
+    const type = rawType?.trim().toLowerCase();
+    const feedType = isLink && type !== undefined && /^application\/(?:rss|atom)\+xml$/.test(type);
+    if (kind === "http" && !looksLikeCalendarLink(rawHref, rawType) && !feedType) continue;
     let absolute: string;
     try {
       absolute = new URL(rawHref, /^https?:/.test(doc.baseURI) ? doc.baseURI : collector.context.pageUrl).toString();
@@ -459,18 +461,20 @@ function detectLinks(doc: Document, collector: Collector, seen: Set<string>): vo
     seen.add(absolute);
     const detectionMethod: DetectionMethod = kind === "webcal" ? "webcal-link" : isLink ? "alternate-link" : "link";
     const sanitized = sanitizeUrl(absolute);
-    const title = redactText(elementText(element) ?? "") || (isLink ? "Calendar feed link" : undefined);
+    const resolvedType = feedType ? rawType : kind === "webcal" ? "text/calendar (declared by webcal link)" : type === "text/calendar" ? "text/calendar" : undefined;
+    const label = redactText(elementText(element) ?? element.getAttribute("title")?.trim() ?? "");
+    const title = label || (feedType ? `Declared ${type === "application/atom+xml" ? "Atom" : "RSS"} feed` : isLink ? "Calendar feed link" : undefined);
     const resource = collector.addResource({
       identity: JSON.stringify(["url", absolute]),
-      resourceType: "calendar-file",
+      resourceType: feedType ? "calendar-feed" : "calendar-file",
       detectionMethod,
       title,
       sourceUrl: sanitized ? sanitized.url : absolute,
       sensitiveUrl: sanitized?.sensitive,
       coverageScope: "unknown",
-      coverageBasis: "linked resource not read",
+      coverageBasis: feedType ? "declared feed link, not read" : "linked resource not read",
       contentAccess: "not-read",
-      contentType: kind === "webcal" ? "text/calendar (declared by webcal link)" : type?.trim().toLowerCase() === "text/calendar" ? "text/calendar" : undefined,
+      contentType: resolvedType,
     });
     collector.addCandidate(
       resource,

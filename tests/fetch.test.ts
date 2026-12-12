@@ -68,7 +68,7 @@ describe("bounded calendar reads", () => {
 
     const denied = stub([bytes], {}, "https://other.org/feed.ics");
     await expect(fetchCalendar("https://other.org/feed.ics", page, { remaining: MAX_SCAN_BYTES, attempts: 0 }, vi.fn().mockResolvedValue(false)))
-      .rejects.toThrow("CROSS_ORIGIN_NOT_FETCHED");
+      .rejects.toThrow("CROSS_ORIGIN_NOT_GRANTED");
     expect(denied.request).not.toHaveBeenCalled();
   });
 

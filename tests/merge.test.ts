@@ -43,6 +43,16 @@ describe("mergeScan", () => {
     expect(second.collection.events.every((event) => event.sources.includes(pageUrl))).toBe(true);
   });
 
+  it("records webcal links as discovered and preserves their open state", () => {
+    const { result } = detectFixture("full-event.html");
+    const first = mergeScan(result.payload, EMPTY, FIXED_TIME);
+    const webcal = first.collection.resources.find((resource) => resource.detectionMethod === "webcal-link");
+    expect(webcal?.webcalState).toBe("discovered");
+    const second = mergeScan(clone(result.payload), first.collection, "2026-01-02T00:00:00.000Z");
+    const rescanned = second.collection.resources.find((resource) => resource.detectionMethod === "webcal-link");
+    expect(rescanned?.webcalState).toBe("discovered");
+  });
+
   it("preserves conflicting versions instead of choosing one", () => {
     const { result } = detectFixture("full-event.html");
     const first = mergeScan(result.payload, EMPTY, FIXED_TIME);

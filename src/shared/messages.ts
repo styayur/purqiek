@@ -43,6 +43,11 @@ export interface RevokeResult {
   revoked: boolean;
 }
 
+export interface WebcalOpenResult {
+  resourceId: string;
+  state: "can-open";
+}
+
 export type ExtensionRequest =
   | { type: "scan" }
   | { type: "get-collection" }
@@ -51,6 +56,7 @@ export type ExtensionRequest =
   | { type: "export-feeds" }
   | { type: "export-original"; versionId: string; confirmed: true }
   | { type: "fetch-resource"; resourceId: string }
+  | { type: "open-webcal"; resourceId: string }
   | { type: "grant-origin"; pattern: string }
   | { type: "revoke-origin"; pattern: string }
   | { type: "clear" };
@@ -75,7 +81,7 @@ export function permittedRequest(
   if (message.type === "export-bundle") {
     return count === 1 || (count === 2 && "includeOriginals" in message && typeof message.includeOriginals === "boolean");
   }
-  if (message.type === "fetch-resource") {
+  if (message.type === "fetch-resource" || message.type === "open-webcal") {
     return count === 2 && "resourceId" in message && typeof message.resourceId === "string" &&
       /^res_[a-f\d]{64}$/.test(message.resourceId);
   }

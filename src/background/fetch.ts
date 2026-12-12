@@ -78,8 +78,9 @@ export async function fetchCalendar(url: string, pageUrl: string, budget: FetchB
   if (skip) throw new FetchError(skip);
   const target = new URL(url);
   if (!URL.canParse(pageUrl)) throw new FetchError("CROSS_ORIGIN_NOT_FETCHED");
-  if (target.origin !== new URL(pageUrl).origin && !(await originAllowed?.(target))) {
-    throw new FetchError("CROSS_ORIGIN_NOT_FETCHED");
+  if (target.origin !== new URL(pageUrl).origin) {
+    if (!originAllowed) throw new FetchError("CROSS_ORIGIN_NOT_FETCHED");
+    if (!(await originAllowed(target))) throw new FetchError("CROSS_ORIGIN_NOT_GRANTED");
   }
   budget.attempts++;
   const controller = new AbortController();

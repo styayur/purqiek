@@ -145,6 +145,9 @@ export interface StoredResource extends ResourceRecord {
   mediaType?: string;
   declaredLength?: number;
   lastFailure?: FetchFailure;
+  contentChangedAt?: string;
+  /** Local-only webcal lifecycle. can-read derives from contentAccess, archived from currentVersionId. */
+  webcalState?: "discovered" | "can-open";
 }
 
 export interface GrantRecord {

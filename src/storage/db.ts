@@ -188,6 +188,14 @@ export function recordFetchFailure(resourceId: string, failure: FetchFailure): P
   });
 }
 
+export function recordWebcalOpen(resourceId: string): Promise<void> {
+  return transaction(["resources"], "readwrite", async (tx) => {
+    const resource = await findResource(tx, resourceId);
+    if (!resource || resource.detectionMethod !== "webcal-link") return;
+    tx.objectStore("resources").put({ ...resource, webcalState: "can-open" });
+  });
+}
+
 export function commitFetch(
   resource: StoredResource, original: OriginalVersion, meta: { finalUrl: string; mediaType?: string; declaredLength?: number }, now: string,
 ): Promise<FetchResourceResult> {
@@ -201,11 +209,13 @@ export function commitFetch(
     if (!existing) tx.objectStore("bytes").add({ id: versionId, data: original.data });
     versionStore.put(existing ? { ...existing, lastSeen: now } : version);
     const diagnostics = stored.diagnosticCodes?.filter((code) => code !== "CROSS_ORIGIN_NOT_FETCHED");
+    const contentChanged = stored.currentVersionId && stored.sha256 && stored.sha256 !== version.sha256;
     const updated: StoredResource = {
       ...stored,
       currentVersionId: versionId, sha256: version.sha256, size: version.size,
       contentAccess: "read", contentType: "text/calendar", fetchedAt: now,
       finalUrl: meta.finalUrl, mediaType: meta.mediaType, declaredLength: meta.declaredLength,
+      ...(contentChanged ? { contentChangedAt: now } : {}),
     };
     delete updated.lastFailure;
     if (diagnostics?.length) updated.diagnosticCodes = diagnostics;

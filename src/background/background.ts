@@ -1,5 +1,5 @@
 import type { CandidateRecord, OriginalVersion, ResourceRecord, ScanPayload } from "../shared/types.js";
-import { permittedRequest, type ExtensionRequest, type ExtensionResponse, type FetchResourceResult, type FilePayload, type GrantResult, type RevokeResult } from "../shared/messages.js";
+import { permittedRequest, type ExtensionRequest, type ExtensionResponse, type FetchResourceResult, type FilePayload, type GrantResult, type RevokeResult, type WebcalOpenResult } from "../shared/messages.js";
 import type { DetectContext, DetectionResult } from "../detectors/detect.js";
 import { parseIcsEvents } from "../detectors/embedded-ical.js";
 import { idFactory } from "../detectors/ids.js";
@@ -11,7 +11,7 @@ import { sanitizeMetadata } from "../shared/url.js";
 import { grantPattern } from "../shared/permissions.js";
 import {
   clearAll, collectionSummary, commitFetch, commitScan, loadCollection, loadGrant, loadResource,
-  loadSnapshot, loadVersion, recordFetchFailure, removeGrant, setGrant,
+  loadSnapshot, loadVersion, recordFetchFailure, recordWebcalOpen, removeGrant, setGrant,
 } from "../storage/db.js";
 import { DETECTOR_NAME, VERSION } from "../shared/version.js";
 import { fetchCalendar, FetchError, isRetryable, MAX_SCAN_BYTES, skipFetch } from "./fetch.js";
@@ -215,11 +215,22 @@ async function handleRevokeOrigin(pattern: string): Promise<RevokeResult> {
   return { revoked: true };
 }
 
+async function handleOpenWebcal(resourceId: string): Promise<WebcalOpenResult> {
+  const resource = await loadResource(resourceId);
+  if (!resource || resource.detectionMethod !== "webcal-link" || !resource.sourceUrl) {
+    throw new UserError("This link is not an openable webcal subscription.");
+  }
+  await recordWebcalOpen(resourceId);
+  void chrome.runtime.sendMessage({ type: "collection-changed" }).catch(() => undefined);
+  return { resourceId, state: "can-open" };
+}
+
 let writing = false;
 
 async function handleRequest(message: ExtensionRequest, windowId?: number) {
   if (message.type === "get-collection") return collectionSummary();
   if (message.type === "fetch-resource") return handleFetchResource(message.resourceId);
+  if (message.type === "open-webcal") return handleOpenWebcal(message.resourceId);
   if (message.type === "grant-origin") return handleGrantOrigin(message.pattern);
   if (message.type === "revoke-origin") return handleRevokeOrigin(message.pattern);
   if (message.type !== "scan" && message.type !== "clear") return handleExport(message);

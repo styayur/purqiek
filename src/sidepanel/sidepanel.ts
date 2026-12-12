@@ -1,5 +1,5 @@
 import { VERSION, DISCOVERY_SCHEMA } from "../shared/version.js";
-import type { CollectionSummary, ExtensionResponse, FetchResourceResult, FilePayload, GrantResult, RevokeResult, ScanSummary } from "../shared/messages.js";
+import type { CollectionSummary, ExtensionResponse, FetchResourceResult, FilePayload, GrantResult, RevokeResult, ScanSummary, WebcalOpenResult } from "../shared/messages.js";
 import type { GrantRecord, VersionInfo, StoredEvent, StoredResource } from "../shared/types.js";
 import { loadSnapshot } from "../storage/db.js";
 import { buildEventsIcs } from "../export/event-ics.js";
@@ -113,6 +113,29 @@ function versionButton(version: VersionInfo, current: boolean): HTMLElement {
   ]);
 }
 
+type WebcalState = "discovered" | "can-open" | "can-read" | "archived";
+
+function webcalState(resource: StoredResource): WebcalState {
+  if (resource.currentVersionId) return "archived";
+  if (resource.contentAccess === "read" || resource.contentAccess === "parsed") return "can-read";
+  return resource.webcalState ?? "discovered";
+}
+
+function webcalOpenLink(resource: StoredResource): HTMLElement | null {
+  if (resource.detectionMethod !== "webcal-link") return null;
+  if (!resource.sourceUrl || resource.sensitiveUrl || !resource.sourceUrl.startsWith("webcal:")) return null;
+  const link = element("a", {
+    className: "small", text: "Open in calendar app",
+    attrs: { href: resource.sourceUrl, target: "_blank", rel: "noopener noreferrer" },
+  });
+  link.addEventListener("click", () => {
+    void send<WebcalOpenResult>({ type: "open-webcal", resourceId: resource.id }).then((response) => {
+      setStatus(response.ok ? "Opening is delegated to your system. Archived copies stay in the collection." : response.error, !response.ok);
+    });
+  });
+  return link;
+}
+
 async function grantAndFetch(resource: StoredResource, pattern: string): Promise<void> {
   setStatus(`Requesting access to ${pattern.slice(0, -2)}…`);
   let granted = false;
@@ -193,6 +216,12 @@ function resourceRows(resources: StoredResource[], originals: Map<string, Versio
     ]);
     const access = element("div", {}, [badge(resource.contentAccess, resource.contentAccess === "parsed" ? "ok" : resource.contentAccess === "inaccessible" || resource.contentAccess === "error" ? "bad" : undefined)]);
     if (resource.sensitiveUrl) access.append(badge("sensitive URL", "warn"));
+    if (resource.detectionMethod === "webcal-link") access.append(badge(`webcal ${webcalState(resource)}`, webcalState(resource) === "can-open" ? "ok" : undefined));
+    if (resource.contentChangedAt) access.append(element("div", { className: "muted", text: `content changed ${resource.contentChangedAt}` }));
+    if (resource.lastFailure) {
+      const code = resource.lastFailure.httpStatus ? `${resource.lastFailure.code} (${resource.lastFailure.httpStatus})` : resource.lastFailure.code;
+      access.append(badge(code, resource.lastFailure.retryable ? "warn" : "bad"));
+    }
     if (resource.sha256) access.append(element("div", { className: "mono muted", text: `sha256 ${resource.sha256.slice(0, 16)}…` }));
     const source = element("div", { className: "url" });
     if (resource.sourceUrl && !resource.sensitiveUrl && /^(?:https?|webcal):\/\//i.test(resource.sourceUrl)) {
@@ -215,6 +244,8 @@ function resourceRows(resources: StoredResource[], originals: Map<string, Versio
       actions.append(element("span", { className: "muted", text: "no stored bytes" }));
     }
     const controls = grantControls(resource, grantedOrigins);
+    const openWebcal = webcalOpenLink(resource);
+    if (openWebcal) actions.append(openWebcal);
     if (controls) actions.append(controls);
     return row([title, access, source, actions]);
   });
