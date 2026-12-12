@@ -2,3 +2,4 @@
 *.ics -text
 *.zip binary
 *.png binary
+src/contract/purqiek-discovery-1.schema.json text eol=lf

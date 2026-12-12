@@ -4,22 +4,36 @@ on:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
-  release:
+  build:
+    permissions:
+      contents: read
+    outputs:
+      source-sha: ${{ steps.source.outputs.sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 (was v4)
         with:
           fetch-depth: 0
-      - uses: actions/checkout@v4
+          persist-credentials: false
+      - name: Verify tagged source is on main
+        id: source
+        run: |
+          set -euo pipefail
+          source_sha=$(git rev-parse HEAD)
+          test "$source_sha" = "$(git rev-parse "$GITHUB_SHA^{commit}")"
+          git merge-base --is-ancestor "$source_sha" refs/remotes/origin/main
+          printf 'sha=%s\n' "$source_sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 (was v4)
         with:
           repository: styayur/zakruor
+          ref: 4b10895ca95289784b6633cd8448a2fdc314c038
           path: .zakruor
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 (was v4)
         with:
           node-version: 22
           cache: npm
@@ -38,18 +52,48 @@ jobs:
       - run: npm run e2e
       - run: npm run license-audit
       - run: npm run secret-scan
-      - name: Create or update release with assets
+
+      - name: Upload verified release inputs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            release/purqiek-extension-v0.1.0.zip
+            release/purqiek-website-v0.1.0.zip
+            release/SHA256SUMS.txt
+            docs/release-notes-0.1.0.md
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download same-run release inputs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify release provenance and checksums
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ needs.build.outputs.source-sha }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" release/*.zip release/SHA256SUMS.txt --clobber
-          else
-            gh release create "$GITHUB_REF_NAME" \
-              release/purqiek-extension-v0.1.0.zip \
-              release/purqiek-website-v0.1.0.zip \
-              release/SHA256SUMS.txt \
-              --verify-tag \
-              --title "Purqiek 0.1.0 — Genesis" \
-              --notes-file docs/release-notes-0.1.0.md
-          fi
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF" --jq .sha)" = "$SOURCE_SHA"
+          cd release
+          sha256sum --check --strict SHA256SUMS.txt
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            release/purqiek-extension-v0.1.0.zip \
+            release/purqiek-website-v0.1.0.zip \
+            release/SHA256SUMS.txt \
+            --verify-tag \
+            --title "Purqiek 0.1.0 — Genesis" \
+            --notes-file docs/release-notes-0.1.0.md
