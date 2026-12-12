@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Bounded calendar discovery and reads, resource-scoped identities, versioned IndexedDB capture, guarded raw export and verified Bundle relationships. See the [candidate migration guide](docs/engineering/candidate.md).
+
 ## 0.1.0 — Genesis (2026-12-12)
 
 First public release. Local-first calendar discovery for Chrome and Edge

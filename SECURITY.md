@@ -1,3 +1,7 @@
+# Candidate security and privacy
+
+See the [security and migration notes](docs/engineering/candidate.md). Review raw calendar content locally before sharing any evidence. The original bytes and generated projections have different privacy guarantees.
+
 # Security policy
 
 ## Reporting

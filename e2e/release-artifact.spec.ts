@@ -6,7 +6,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { launchExtension, openSidePanel } from "./helpers.js";
 
-const releaseDir = resolve(process.cwd(), "release");
+const releaseDir = resolve(process.cwd(), process.env.PURQIEK_CANDIDATE === "1" ? "release/candidate" : "release");
 
 function extract(zip: string) {
   const destination = mkdtempSync(join(tmpdir(), "purqiek-zip-"));
@@ -28,7 +28,10 @@ function extract(zip: string) {
     const localExtraLength = buffer.readUInt16LE(localOffset + 28);
     const dataStart = localOffset + 30 + localNameLength + localExtraLength;
     const raw = buffer.subarray(dataStart, dataStart + compressedSize);
+    if (/[\\:\x00-\x1f]/.test(name) || name.split("/").some(part => !part || /[. ]$/.test(part))) throw new Error("Unsafe ZIP entry");
+    if (name !== buffer.subarray(localOffset + 30, localOffset + 30 + localNameLength).toString("utf8")) throw new Error("Mismatched ZIP name");
     const target = resolve(destination, name);
+    if (!target.startsWith(destination + sep) || existsSync(target)) throw new Error("Unsafe extraction target");
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, method === 8 ? inflateRawSync(raw) : raw);
     central += 46 + nameLength + extraLength + commentLength;

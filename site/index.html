@@ -41,7 +41,7 @@
           <a class="button secondary" href="#install">Install unpacked</a>
         </div>
         <p class="fineprint">
-          Manual unpacked install for Chrome and Edge. Not distributed through a browser store, and the release
+          Manual unpacked install for Chrome. Edge verification is pending. Not distributed through a browser store, and the release
           ZIP is the only supported distribution.
         </p>
       </section>
@@ -71,7 +71,7 @@
           <li>Download <code>purqiek-extension-v0.1.0.zip</code> from the v0.1.0 release.</li>
           <li>Verify it against <code>SHA256SUMS.txt</code> from the same release.</li>
           <li>Extract the ZIP to a folder you keep.</li>
-          <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>) and enable Developer mode.</li>
+          <li>Open <code>chrome://extensions</code> and enable Developer mode.</li>
           <li>Choose <strong>Load unpacked</strong> and select the extracted folder.</li>
           <li>Open a page, click the Purqiek toolbar icon, then <strong>Scan this page</strong>.</li>
         </ol>
@@ -99,11 +99,12 @@
           candidate id). Conflicting event bodies are preserved as variants instead of being overwritten.
         </p>
         <h3>Exports</h3>
+        <p>In the development build, bundles omit original bytes by default. Review exclusions before sharing. Raw captures require explicit selection.</p>
         <ul>
           <li><strong>Discovery Bundle</strong> — schema <code>purqiek-discovery/1</code>, validated before download.</li>
           <li><strong>Events ICS</strong> — collected events only, with exclusions listed and reasons attached.</li>
           <li><strong>Feed list</strong> — tab-separated links, no event data.</li>
-          <li><strong>Original file</strong> — the exact bytes Purqiek fetched, for byte-exact comparison.</li>
+          <li><strong>Original file</strong> — an HTTP response body or a separately labeled DOM text snapshot. Raw captures can contain credentials or personal information.</li>
         </ul>
       </section>
 

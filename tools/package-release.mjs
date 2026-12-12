@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createZip, readZipEntries } from "./zip.mjs";
@@ -29,11 +29,13 @@ if ((manifest.host_permissions ?? []).length !== 0) {
   process.exit(1);
 }
 
-const releaseDir = resolve(root, "release");
+const releaseDir = resolve(root, process.argv.includes("--candidate") ? "release/candidate" : "release");
 mkdirSync(releaseDir, { recursive: true });
 const extensionZip = resolve(releaseDir, `purqiek-extension-v${version}.zip`);
 const websiteZip = resolve(releaseDir, `purqiek-website-v${version}.zip`);
-for (const file of [extensionZip, websiteZip]) rmSync(file, { force: true });
+if ([extensionZip, websiteZip, resolve(releaseDir, "SHA256SUMS.txt")].some(file => existsSync(file))) {
+  throw new Error("Existing release assets are immutable. Use an empty packaging directory.");
+}
 
 
 createZip(resolve(root, "dist/extension"), extensionZip);

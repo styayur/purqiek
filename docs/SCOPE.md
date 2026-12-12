@@ -1,5 +1,7 @@
 # Scope and support matrix — v0.1.0
 
+For the current development branch use the [candidate matrix and migration guide](engineering/candidate.md). This page documents the historical release.
+
 This document is the authoritative statement of what Purqiek 0.1.0 detects,
 stores, converts, and refuses. "Preserved" or "link-only" is not a claim that
 the resource was fetched or understood.

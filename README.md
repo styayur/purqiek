@@ -12,6 +12,12 @@ Purqiek has no account, no server, no telemetry, and no background scanning. It
 requests `activeTab`, `scripting`, `storage`, and `sidePanel` only. The shipped
 manifest has zero host permissions.
 
+## Unreleased candidate
+
+[Candidate guide](docs/engineering/candidate.md) · [Data contract](docs/engineering/data-contract.md) · [Release decision](docs/acceptance/v1.0.0/final-report.md)
+
+This branch contains unreleased changes. New scans store versioned originals. Default bundles contain metadata only. Explicitly opting into raw bytes can expose private data. Chrome is the acceptance target. The Genesis instructions below describe the public release.
+
 ## What works in v0.1.0
 
 | Capability | Status |
