@@ -102,7 +102,7 @@ export interface DiscoveryBundle {
   eventCandidates: CandidateRecord[];
   evidence: EvidenceItem[];
   coverage: CoverageRecord[];
-  originals: OriginalRecord[];
+  originals: OriginalVersion[];
   warnings: BundleWarning[];
 }
 

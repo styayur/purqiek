@@ -55,6 +55,7 @@ describe("selectCollection", () => {
     const original = {
       id: "org_" + "a".repeat(64), resourceId: resource.id, contentType: "text/calendar" as const,
       sha256: "b".repeat(64), encoding: "base64" as const, data: "YWJj", size: 3,
+      captureKind: "http-response" as const, source: resource.sourceUrl ?? resource.pageUrl,
     };
     const withBytes = { ...input, originals: [original] };
     expect(selectCollection(withBytes, { versionIds: [original.id], resourceIds: [resource.id] }).originals).toEqual([original]);

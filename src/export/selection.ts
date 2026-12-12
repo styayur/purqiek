@@ -1,10 +1,10 @@
 import type { BundleSelection } from "../shared/messages.js";
-import type { OriginalRecord, StoredEvent, StoredResource } from "../shared/types.js";
+import type { OriginalVersion, StoredEvent, StoredResource } from "../shared/types.js";
 
 export interface SelectableCollection {
   resources: StoredResource[];
   events: StoredEvent[];
-  originals: OriginalRecord[];
+  originals: OriginalVersion[];
 }
 
 function hostOf(url: string | undefined, fallback: string): string {

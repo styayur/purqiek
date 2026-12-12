@@ -5,6 +5,7 @@ import type {
   CandidateRecord,
   DiscoveryBundle,
   OriginalRecord,
+  OriginalVersion,
   ResourceRecord,
   StoredEvent,
   StoredResource,
@@ -14,7 +15,7 @@ import { DETECTOR_NAME, DISCOVERY_SCHEMA, VERSION } from "../shared/version.js";
 export interface BundleBuildInput {
   resources: StoredResource[];
   events: StoredEvent[];
-  originals: OriginalRecord[];
+  originals: OriginalVersion[];
   createdAt: string;
 }
 
