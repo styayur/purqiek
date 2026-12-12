@@ -200,6 +200,9 @@ try {
   stage = "multi-window isolation";
   const secondUrl = url + "second";
   const target = await cdp.send("Target.createTarget", { url: secondUrl, newWindow: true });
+  const otherPage = await until(() => context.pages().find(page => page.url() === secondUrl), "second document");
+  await otherPage.waitForLoadState("load");
+  assert.equal(otherPage.url(), secondUrl);
   const main = await until(async () => (await cdp.send("Target.getTargets")).targetInfos.find((t) => t.url === url), "main window");
   const other = await cdp.send("Browser.getWindowForTarget", { targetId: target.targetId });
   const active = await cdp.send("Browser.getWindowForTarget", { targetId: main.targetId });
@@ -209,7 +212,14 @@ try {
   await denied(panel, stage);
   stage = "activeTab popup";
   const scan = await popup(first, secondUrl);
-  checkpoint("Chrome grant", await grant());
+  const granted = await until(async () => {
+    const tab = await grant();
+    return tab.url && tab;
+  }, "Chrome activeTab grant");
+  assert.equal(granted.active, true);
+  assert.equal(granted.sameWindow, false);
+  assert.equal(granted.url, secondUrl);
+  checkpoint("Chrome grant", granted);
   assert.equal((await grant()).url, secondUrl);
   await denied(panel, "request from unfocused window after grant");
   await scan("initial-scan");
