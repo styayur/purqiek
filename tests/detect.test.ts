@@ -102,7 +102,9 @@ describe("detectDocument", () => {
     const urls = payload.resources.map((resource) => resource.sourceUrl ?? "");
     expect(urls.some((url) => url.startsWith("data:"))).toBe(false);
     expect(urls.some((url) => url.startsWith("//"))).toBe(false);
-    const credential = payload.resources.find((resource) => resource.sourceUrl?.includes("calendar.example.com"));
+    const credential = payload.resources.find(
+      (resource) => resource.sourceUrl && new URL(resource.sourceUrl).hostname === "calendar.example.com",
+    );
     expect(credential?.sourceUrl).not.toContain("user:pass");
     expect(credential?.sensitiveUrl).toBe(true);
     const keyed = payload.resources.find((resource) => resource.sourceUrl?.includes("api_key"));
