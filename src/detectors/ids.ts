@@ -15,8 +15,10 @@ function rotate(value: number, count: number): number {
   return (value >>> count) | (value << (32 - count));
 }
 
+const encoder = new TextEncoder();
+
 export function digestId(input: string): string {
-  const bytes = new TextEncoder().encode(input);
+  const bytes = encoder.encode(input);
   const padded = new Uint8Array(Math.ceil((bytes.length + 9) / 64) * 64);
   padded.set(bytes);
   padded[bytes.length] = 0x80;

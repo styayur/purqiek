@@ -78,6 +78,14 @@ export function redactText(value: string): string {
   return value;
 }
 
+// Precompute only fixed schema keys. Never cache page-supplied strings across scans.
+const safeKeys = new Set([
+  "id", "resourceId", "evidenceId", "coverageId", "candidateId", "uid", "title", "pageTitle",
+  "start", "end", "kind", "value", "timezone", "offset", "timeSemantics", "status", "fields",
+  "detector", "name", "version", "warnings", "description", "location", "sourceKind", "detectionMethod",
+  "contentAccess", "resourceType", "scope", "basis", "snippet", "diagnosticCodes", "sensitiveUrl",
+].filter(key => !sensitiveKey(key) && redactText(key) === key));
+
 /** Only metadata goes through here. Original bytes always travel separately. */
 export function sanitizeMetadata<T>(value: T): T {
   if (typeof value === "string") return redactText(value) as T;
@@ -87,6 +95,7 @@ export function sanitizeMetadata<T>(value: T): T {
     if (typeof item === "string" && (key === "pageUrl" || key === "sourceUrl")) {
       return [key, sanitizeUrl(item)?.url ?? PLACEHOLDER];
     }
+    if (safeKeys.has(key)) return [key, sanitizeMetadata(item)];
     if (key !== "code" && sensitiveKey(key)) return [key, PLACEHOLDER];
     return [redactText(key), sanitizeMetadata(item)];
   });

@@ -170,10 +170,14 @@ const largeBundle = {
     const bundle = JSON.parse(text);
     assert.equal(bundle.eventCandidates.length, input.events.length);
     assert.equal(bundle.evidence.length, input.events.length);
-    return { resources: bundle.resources.length, candidates: bundle.eventCandidates.length, bytes: Buffer.byteLength(text), sha256: sha256(text) };
+    const version = bundle.generator.version;
+    bundle.generator.version = "comparison";
+    return { version, contentSha256: sha256(JSON.stringify(bundle)), resources: bundle.resources.length, candidates: bundle.eventCandidates.length, bytes: Buffer.byteLength(text), sha256: sha256(text) };
   }),
 };
-assert.equal(largeBundle.baseline.output.sha256, largeBundle.candidate.output.sha256);
+assert.equal(largeBundle.baseline.output.version, "0.1.0");
+assert.equal(largeBundle.candidate.output.version, "1.0.0");
+assert.equal(largeBundle.baseline.output.contentSha256, largeBundle.candidate.output.contentSha256);
 assert.equal(repeatedScans.candidate.output.storedEvents, 400);
 assert.equal(largeDOM.candidate.output.candidates, 120);
 assert.equal(manyLinks.candidate.output.resources, 200);
