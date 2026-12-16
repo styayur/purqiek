@@ -14,11 +14,13 @@ const listen = (server: Server) => new Promise<number>((done) => server.listen(0
   done(address.port);
 }));
 
-test("a cross-origin grant captures a resource and a complex recurrence flows through the bundle", async () => {
+test("cross-origin links stay unread and a complex recurrence flows through the bundle", async () => {
   const complex = readFileSync(resolve(process.cwd(), "fixtures/ics/rc2-complex.ics"));
   const plain = readFileSync(resolve(process.cwd(), "fixtures/ics/rc2-plain.ics"));
 
+  let requests = 0;
   const crossServer = createServer((req, res) => {
+    requests++;
     if (req.url === "/rc2-plain.ics") res.writeHead(200, { "content-type": "text/calendar" }).end(plain);
     else res.writeHead(404).end();
   });
@@ -54,6 +56,15 @@ test("a cross-origin grant captures a resource and a complex recurrence flows th
     if (!scan.ok) throw new Error(scan.error);
     expect(scan.data).toMatchObject({ fetched: 1, resources: 2 });
 
+    await driver.setViewportSize({ width: 360, height: 720 });
+    await driver.locator("#tab-events").click();
+    await driver.getByRole("searchbox").fill("monthly monday");
+    await expect(driver.locator("tbody tr")).toHaveCount(1);
+    await expect(driver.locator("tbody")).toContainText("Monthly Monday");
+    expect(await driver.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await driver.getByLabel("Conflicts only").check();
+    await expect(driver.getByText("No matching events")).toBeVisible();
+
     const discovered = await bundleOf(driver, false);
     expect(discovered.resources).toHaveLength(2);
     const cross = discovered.resources.find((resource) => resource.sourceUrl?.includes(`127.0.0.1:${crossPort}`));
@@ -61,23 +72,17 @@ test("a cross-origin grant captures a resource and a complex recurrence flows th
     expect(cross!.contentAccess).toBe("not-read");
     expect(cross!.diagnosticCodes).toContain("CROSS_ORIGIN_NOT_FETCHED");
 
-    const grant = await sendMessage<{ ok: boolean; data?: { granted: boolean }; error?: string }>(driver, {
-      type: "grant-origin", pattern: `http://127.0.0.1:${crossPort}/*`,
-    });
-    if (!grant.ok) throw new Error(grant.error);
-    expect(grant.data).toEqual({ granted: true });
-
     const fetched = await sendMessage<{ ok: boolean; data?: { fetched: boolean; sha256?: string; size?: number }; error?: string }>(driver, {
       type: "fetch-resource", resourceId: cross!.id,
     });
-    if (!fetched.ok) throw new Error(fetched.error);
-    expect(fetched.data).toMatchObject({ fetched: true, sha256: digest(plain), size: plain.length });
+    expect(fetched.ok).toBe(false);
+    expect(requests).toBe(0);
 
     const captured = await bundleOf(driver, true);
     expect(captured.resources).toHaveLength(2);
     expect(captured.eventCandidates.filter((candidate) => candidate.start)).toHaveLength(2);
-    expect(captured.originals).toHaveLength(2);
-    expect(captured.originals.map((original) => original.sha256).sort()).toEqual([digest(complex), digest(plain)].sort());
+    expect(captured.originals).toHaveLength(1);
+    expect(captured.originals.map((original) => original.sha256).sort()).toEqual([digest(complex)].sort());
     expect(captured.originals.every((original) => original.captureKind === "http-response")).toBe(true);
     const rules = captured.eventCandidates
       .filter((candidate) => candidate.start)

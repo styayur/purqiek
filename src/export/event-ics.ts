@@ -233,7 +233,7 @@ export function buildEventsIcs(events: StoredEvent[], options: EventExportOption
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Purqiek//Purqiek 0.1.0//EN",
+    "PRODID:-//Purqiek//Purqiek 1.0.0//EN",
     "CALSCALE:GREGORIAN",
     "X-PURQIEK-EXPORT:collected-events",
   ];

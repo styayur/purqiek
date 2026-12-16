@@ -1,6 +1,6 @@
 import { VERSION, DISCOVERY_SCHEMA } from "../shared/version.js";
-import type { ArchiveOutcomeResult, ArchiveStatsResult, BundleSelection, CollectionSummary, ExtensionResponse, FetchResourceResult, FilePayload, GrantResult, RestoreResult, RevokeResult, ScanSummary, WebcalOpenResult } from "../shared/messages.js";
-import type { DetectionMethod, GrantRecord, RestoreRecord, VersionInfo, StoredEvent, StoredResource } from "../shared/types.js";
+import type { ArchiveOutcomeResult, ArchiveStatsResult, BundleSelection, CollectionSummary, ExtensionResponse, FetchResourceResult, FilePayload, RestoreResult, ScanSummary, WebcalOpenResult } from "../shared/messages.js";
+import type { DetectionMethod, RestoreRecord, VersionInfo, StoredEvent, StoredResource } from "../shared/types.js";
 import { loadSnapshot } from "../storage/db.js";
 import { buildEventsIcs } from "../export/event-ics.js";
 import { buildFeedList } from "../export/feed-list.js";
@@ -156,27 +156,6 @@ function webcalOpenLink(resource: StoredResource): HTMLElement | null {
   return link;
 }
 
-async function grantAndFetch(resource: StoredResource, pattern: string): Promise<void> {
-  setStatus(`Requesting access to ${pattern.slice(0, -2)}…`);
-  let granted = false;
-  try {
-    granted = await chrome.permissions.request({ origins: [pattern] });
-  } catch {
-    setStatus("The permission prompt is unavailable.", true);
-    return;
-  }
-  if (!granted) {
-    setStatus(`Access to ${pattern.slice(0, -2)} was not granted.`, true);
-    return;
-  }
-  const response = await send<GrantResult>({ type: "grant-origin", pattern });
-  if (!response.ok) {
-    setStatus(response.error, true);
-    return;
-  }
-  await fetchResource(resource);
-}
-
 async function fetchResource(resource: StoredResource): Promise<void> {
   const response = await send<FetchResourceResult>({ type: "fetch-resource", resourceId: resource.id });
   if (!response.ok) {
@@ -185,11 +164,6 @@ async function fetchResource(resource: StoredResource): Promise<void> {
   }
   const sha = response.data.sha256?.slice(0, 16);
   setStatus(`Archived "${resource.title ?? "resource"}": ${response.data.size} bytes${sha ? ` · sha256 ${sha}…` : ""}.`);
-}
-
-async function revokeAccess(pattern: string): Promise<void> {
-  const response = await send<RevokeResult>({ type: "revoke-origin", pattern });
-  setStatus(response.ok ? "Origin access revoked. Archived copies stay in the collection." : response.error, !response.ok);
 }
 
 async function deleteSelectedResources(): Promise<void> {
@@ -211,7 +185,7 @@ function usageLine(stats: ArchiveStatsResult): string {
     (orphans ? ` · ${orphans} orphaned record(s)` : "");
 }
 
-function grantControls(resource: StoredResource, grantedOrigins: Set<string>): HTMLElement | null {
+function fetchControls(resource: StoredResource): HTMLElement | null {
   const source = resource.sourceUrl;
   if (!source || resource.sensitiveUrl || !/^https?:\/\//i.test(source)) return null;
   if (!["not-read", "error", "inaccessible", "awaiting-permission"].includes(resource.contentAccess)) return null;
@@ -227,27 +201,16 @@ function grantControls(resource: StoredResource, grantedOrigins: Set<string>): H
   } catch {
     pageOrigin = null;
   }
-  const pattern = `${origin}/*`;
-  const granted = grantedOrigins.has(origin);
   const controls = element("div", { className: "row" });
-  if (granted || pageOrigin === origin) {
+  if (pageOrigin === origin) {
     const fetchNow = element("button", { className: "small", text: "Fetch now", attrs: { type: "button" } });
     fetchNow.addEventListener("click", () => void fetchResource(resource));
     controls.append(fetchNow);
   }
-  if (granted) {
-    const revoke = element("button", { className: "small danger", text: "Revoke access", attrs: { type: "button" } });
-    revoke.addEventListener("click", () => void revokeAccess(pattern));
-    controls.append(revoke);
-  } else if (pageOrigin !== origin) {
-    const grant = element("button", { className: "small", text: "Grant access", attrs: { type: "button" } });
-    grant.addEventListener("click", () => void grantAndFetch(resource, pattern));
-    controls.append(grant);
-  }
-  return controls;
+  return controls.childElementCount ? controls : null;
 }
 
-function resourceRows(resources: StoredResource[], originals: Map<string, VersionInfo[]>, grantedOrigins: Set<string>): HTMLTableRowElement[] {
+function resourceRows(resources: StoredResource[], originals: Map<string, VersionInfo[]>): HTMLTableRowElement[] {
   return resources.map((resource) => {
     const select = element("input", { attrs: { type: "checkbox", "aria-label": "Select for deletion", ...(selectedForDeletion.has(resource.id) ? { checked: "" } : {}) } });
     select.addEventListener("change", () => {
@@ -295,7 +258,7 @@ function resourceRows(resources: StoredResource[], originals: Map<string, Versio
     } else {
       actions.append(element("span", { className: "muted", text: "no stored bytes" }));
     }
-    const controls = grantControls(resource, grantedOrigins);
+    const controls = fetchControls(resource);
     const openWebcal = webcalOpenLink(resource);
     if (openWebcal) actions.append(openWebcal);
     if (controls) actions.append(controls);
@@ -463,7 +426,6 @@ async function render(): Promise<void> {
   let events: StoredEvent[] = [];
   let originals: VersionInfo[] = [];
   let unlinked = 0;
-  let grants: GrantRecord[] = [];
   let restores: RestoreRecord[] = [];
   try {
     const collection = await loadSnapshot();
@@ -472,7 +434,6 @@ async function render(): Promise<void> {
     events = collection.events;
     originals = collection.versions;
     unlinked = collection.unlinked;
-    grants = collection.grants;
     restores = [...collection.restores].sort((a, b) => b.at.localeCompare(a.at));
   } catch {
     if (requested === revision) view.replaceChildren(notice("Collection unavailable. Close other Purqiek views and retry.", "bad"));
@@ -500,7 +461,7 @@ async function render(): Promise<void> {
       deleteButton.addEventListener("click", () => void deleteSelectedResources());
       nodes.push(element("div", { className: "row" }, [deleteButton]));
     }
-    nodes.push(table(["", "Resource", "Access", "Source & coverage", "Actions"], resourceRows(resources, originalByResource, new Set(grants.map((grant) => grant.origin)))));
+    nodes.push(table(["", "Resource", "Access", "Source & coverage", "Actions"], resourceRows(resources, originalByResource)));
     if (restores.length) {
       const titleByResource = new Map(resources.map((resource) => [resource.id, resource.title ?? "(untitled resource)"]));
       nodes.push(notice(`${restores.length} restore record${restores.length === 1 ? "" : "s"}. Restores keep history and never delete bytes.`));
@@ -517,7 +478,24 @@ async function render(): Promise<void> {
   } else if (activeTab === "events") {
     const conflicts = events.filter((event) => event.conflict).length;
     nodes.push(notice(`${events.length} event candidates.${conflicts > 0 ? ` ${conflicts} preserved conflict versions.` : ""} Times are shown exactly as found; nothing is normalized to UTC.`));
-    nodes.push(table(["Event", "Start", "Status", "Source"], eventRows(events)));
+    const search = element("input", { attrs: { type: "search", placeholder: "Title, UID or date", "aria-label": "Find events" } });
+    const conflictsOnly = element("input", { attrs: { type: "checkbox" } });
+    const count = element("span", { className: "muted" });
+    const results = element("div");
+    const more = element("button", { text: "Show more" });
+    let limit = 40;
+    function update(): void {
+      const query = search.value.trim().toLowerCase();
+      const matches = events.filter(event => (!conflictsOnly.checked || event.conflict) &&
+        (!query || [event.title, event.uid, event.start?.value].some(value => value?.toLowerCase().includes(query))));
+      count.textContent = Math.min(matches.length, limit) + " of " + matches.length + " events";
+      results.replaceChildren(matches.length ? table(["Event", "Start", "Status", "Source"], eventRows(matches.slice(0, limit))) : empty("No matching events"));
+      more.hidden = matches.length <= limit;
+    }
+    more.addEventListener("click", () => { limit += 40; update(); });
+    for (const field of [search, conflictsOnly]) field.addEventListener("input", () => { limit = 40; update(); });
+    nodes.push(element("div", { className: "event-search" }, [search, element("label", {}, [conflictsOnly, document.createTextNode(" Conflicts only")]), count]), results, more);
+    update();
   } else {
     nodes.push(exportView(resources, events));
   }

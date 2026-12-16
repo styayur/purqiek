@@ -52,24 +52,15 @@ describe("bounded calendar reads", () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it("flags a cross-origin target for user grant and records the final URL", async () => {
+  it("blocks cross-origin targets and records the final URL", async () => {
     const none = stub([bytes]);
     await expect(fetchCalendar("https://other.org/feed.ics", page, { remaining: MAX_SCAN_BYTES, attempts: 0 }))
       .rejects.toThrow("CROSS_ORIGIN_NOT_FETCHED");
     expect(none.request).not.toHaveBeenCalled();
 
-    const granted = stub([bytes], {}, "https://other.org/feed.ics");
-    const policy = vi.fn().mockResolvedValue(true);
-    const read = await fetchCalendar("https://other.org/feed.ics", page, { remaining: MAX_SCAN_BYTES, attempts: 0 }, policy);
-    expect(policy).toHaveBeenCalledOnce();
-    expect(read.text).toContain("BEGIN:VCALENDAR");
-    expect(read.meta.finalUrl).toBe("https://other.org/feed.ics");
-    expect(read.meta.mediaType).toBe("text/calendar");
-
-    const denied = stub([bytes], {}, "https://other.org/feed.ics");
-    await expect(fetchCalendar("https://other.org/feed.ics", page, { remaining: MAX_SCAN_BYTES, attempts: 0 }, vi.fn().mockResolvedValue(false)))
-      .rejects.toThrow("CROSS_ORIGIN_NOT_GRANTED");
-    expect(denied.request).not.toHaveBeenCalled();
+    stub([bytes]);
+    const read = await fetchCalendar(url, page, { remaining: MAX_SCAN_BYTES, attempts: 0 });
+    expect(read.meta.finalUrl).toBe(url);
   });
 
   it("refuses opaque redirects and opaque responses without reading a body", async () => {

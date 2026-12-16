@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Purqiek — local calendar discovery",
   "short_name": "Purqiek",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Discover calendar links and events on the current page, collect them locally, and export a reviewed discovery bundle. No accounts, no background scanning.",
   "minimum_chrome_version": "120",
   "action": {
@@ -36,7 +36,6 @@
     }
   },
   "host_permissions": [],
-  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'"
   }

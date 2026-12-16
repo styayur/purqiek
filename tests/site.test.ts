@@ -31,7 +31,7 @@ describe("static site", () => {
   it("publishes install steps, limits, and a privacy page", () => {
     const index = read("index.html");
     expect(index).toContain("Load unpacked");
-    expect(index).toContain("Known limits in v0.1.0");
+    expect(index).toContain("Known limits in v1.0.0");
     expect(index).toContain("privacy.html");
     expect(read("privacy.html")).toContain("No background scanning of other tabs or history.");
   });

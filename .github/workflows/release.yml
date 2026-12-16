@@ -59,10 +59,10 @@ jobs:
           name: release-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: error
           path: |
-            release/purqiek-extension-v0.1.0.zip
-            release/purqiek-website-v0.1.0.zip
+            release/purqiek-extension-v1.0.0.zip
+            release/purqiek-website-v1.0.0.zip
             release/SHA256SUMS.txt
-            docs/release-notes-0.1.0.md
+            CHANGELOG.md
 
   publish:
     needs: build
@@ -91,9 +91,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            release/purqiek-extension-v0.1.0.zip \
-            release/purqiek-website-v0.1.0.zip \
+            release/purqiek-extension-v1.0.0.zip \
+            release/purqiek-website-v1.0.0.zip \
             release/SHA256SUMS.txt \
             --verify-tag \
-            --title "Purqiek 0.1.0 — Genesis" \
-            --notes-file docs/release-notes-0.1.0.md
+            --title "Purqiek 1.0.0 — Stable" \
+            --notes-file CHANGELOG.md

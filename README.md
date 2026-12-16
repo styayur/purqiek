@@ -6,19 +6,19 @@ A local-first browser extension that discovers calendar links, embedded events,
 and structured event data on the page you choose, keeps a collection on your
 device, and exports a reviewed discovery bundle.
 
-**v0.1.0 · Genesis** · Apache-2.0 · Site: https://styayur.github.io/purqiek/
+**v1.0.0 · Stable** · Apache-2.0 · Site: https://styayur.github.io/purqiek/
 
 Purqiek has no account, no server, no telemetry, and no background scanning. It
 requests `activeTab`, `scripting`, `storage`, and `sidePanel` only. The shipped
 manifest has zero host permissions.
 
-## Unreleased candidate
+## Using version 1
 
-[Candidate guide](docs/engineering/candidate.md) · [Data contract](docs/engineering/data-contract.md) · [Release decision](docs/acceptance/v1.0.0/final-report.md)
+Search collected events by title, UID or date and filter conflicts. Review version history, restore captures and export selected sources. Scans remain user initiated and same-origin. Raw captures may expose private data. Metadata-only bundles are the default. Upgrades cannot recover previously overwritten originals.
 
-This branch contains unreleased changes. New scans store versioned originals. Default bundles contain metadata only. Explicitly opting into raw bytes can expose private data. Chrome is the acceptance target. The Genesis instructions below describe the public release.
+[Migration guide](docs/engineering/candidate.md) · [Discovery v1 contract](docs/engineering/data-contract.md)
 
-## What works in v0.1.0
+## What works in v1.0.0
 
 | Capability | Status |
 | --- | --- |
@@ -37,12 +37,12 @@ This branch contains unreleased changes. New scans store versioned originals. De
 | CalDAV, OAuth, accounts, cloud sync, store listing | Out of scope |
 | Chrome Web Store / Edge Add-ons distribution | Not available; unpacked release ZIP only |
 
-Details and exact limits are in [docs/SCOPE.md](docs/SCOPE.md).
+Details and exact limits are in [docs/engineering/candidate.md](docs/engineering/candidate.md).
 
 ## Install
 
-1. Download `purqiek-extension-v0.1.0.zip` from the
-   [v0.1.0 release](https://github.com/styayur/purqiek/releases/tag/v0.1.0).
+1. Download `purqiek-extension-v1.0.0.zip` from the
+   [v1.0.0 release](https://github.com/styayur/purqiek/releases/tag/v1.0.0).
 2. Verify it against `SHA256SUMS.txt` from the same release.
 3. Extract the ZIP and keep the folder.
 4. Open `chrome://extensions` or `edge://extensions`, enable Developer mode,

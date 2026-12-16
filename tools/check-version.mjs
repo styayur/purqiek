@@ -17,7 +17,7 @@ const checks = [
   { name: "package-vs-source", ok: pkg.version === sourceVersion, detail: `${pkg.version} / ${sourceVersion}` },
   { name: "manifest-vs-source", ok: manifest.version === sourceVersion, detail: `${manifest.version} / ${sourceVersion}` },
   { name: "site-vs-source", ok: siteVersion === sourceVersion, detail: `${siteVersion} / ${sourceVersion}` },
-  { name: "codename", ok: codename === "Genesis", detail: String(codename) },
+  { name: "codename", ok: codename === "Stable", detail: String(codename) },
 ];
 if (tag) checks.push({ name: "tag-vs-source", ok: tag === `v${sourceVersion}`, detail: `${tag} / v${sourceVersion}` });
 
