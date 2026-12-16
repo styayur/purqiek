@@ -1,0 +1,94 @@
+{
+  "node": "v24.24.0",
+  "platform": "Windows x64",
+  "environment": {
+    "PURQIEK_CANDIDATE": "1"
+  },
+  "checks": [
+    {
+      "command": "npm run typecheck",
+      "exit": 0,
+      "log": "typecheck"
+    },
+    {
+      "command": "npm test",
+      "exit": 0,
+      "log": "unit"
+    },
+    {
+      "command": "npm run validate:manifest",
+      "exit": 0,
+      "log": "manifest"
+    },
+    {
+      "command": "node tools/check-schema-copy.mjs --require-reference",
+      "exit": 0,
+      "log": "schema"
+    },
+    {
+      "command": "npm run license-audit",
+      "exit": 0,
+      "log": "license"
+    },
+    {
+      "command": "npm run secret-scan",
+      "exit": 0,
+      "log": "secrets"
+    },
+    {
+      "command": "npm audit --audit-level=high",
+      "exit": 0,
+      "log": "audit"
+    },
+    {
+      "command": "node tools/check-version.mjs",
+      "exit": 0,
+      "log": "version"
+    },
+    {
+      "command": "npm run package:release -- --candidate",
+      "exit": 0,
+      "log": "package"
+    },
+    {
+      "command": "node tools/chrome-acceptance.mjs",
+      "exit": 1,
+      "log": "first-grant",
+      "revision": "53af018"
+    },
+    {
+      "command": "node tools/build.mjs --e2e",
+      "exit": 0,
+      "log": "harness"
+    },
+    {
+      "command": "npm run e2e -- --output=test-results/rc-playwright-3",
+      "exit": 0,
+      "log": "e2e"
+    },
+    {
+      "command": "node tools/benchmark-archive.mjs",
+      "exit": 0,
+      "log": "archive"
+    },
+    {
+      "command": "node tools/benchmark-detectors.mjs",
+      "exit": 0,
+      "log": "discovery"
+    },
+    {
+      "command": "node tools/chrome-acceptance.mjs",
+      "log": "browser-1",
+      "revision": "447b6c8",
+      "exit": 0,
+      "session": "chrome-session-r9cYNv"
+    },
+    {
+      "command": "node tools/chrome-acceptance.mjs",
+      "log": "browser-2",
+      "revision": "447b6c8",
+      "exit": 0,
+      "session": "chrome-session-m22UaA"
+    }
+  ]
+}

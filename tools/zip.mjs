@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, lstatSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { deflateRawSync } from "node:zlib";
 
@@ -19,7 +19,9 @@ function collectFiles(directory) {
   const files = [];
   for (const entry of readdirSync(directory)) {
     const full = join(directory, entry);
-    if (statSync(full).isDirectory()) files.push(...collectFiles(full));
+    const info = lstatSync(full);
+    if (info.isSymbolicLink() || !(info.isDirectory() || info.isFile())) throw new Error("Unsupported ZIP input");
+    if (info.isDirectory()) files.push(...collectFiles(full));
     else files.push(full);
   }
   return files;
@@ -35,8 +37,12 @@ export function createZip(sourceDir, destination) {
   const centrals = [];
   let offset = 0;
 
+  const seen = new Set();
   for (const file of files) {
     const name = relative(sourceDir, file).split(sep).join("/");
+    if (seen.has(name.toLowerCase()) || /[\\:\x00-\x1f]/.test(name) ||
+        name.split("/").some(part => !part || /[. ]$/.test(part))) throw new Error("Unsafe ZIP path");
+    seen.add(name.toLowerCase());
     const nameBytes = Buffer.from(name, "utf8");
     const data = readFileSync(file);
     const compressed = deflateRawSync(data, { level: 9 });

@@ -1,0 +1,57 @@
+{
+  "build": "extension-e2e with loopback grant",
+  "browser": "Playwright Chromium 160.0.8195.19",
+  "workerSha256": "e5eb0f2660841ffb66adeca7066afa76b8e93f6093b75a3645e007f9c11ce731",
+  "detectorSha256": "3d6b3e816973c6470a718c6d9c93230ffc1564ff1eb649057a2a1d1284a9bbd2",
+  "dataset": {
+    "resources": 1,
+    "distinctRevisions": 128,
+    "unchangedRescans": 1,
+    "successfulReads": 129,
+    "inputBytes": 17592850
+  },
+  "scans": {
+    "totalMs": 2991,
+    "p50Ms": 21.77,
+    "p95Ms": 29.89,
+    "maxMs": 44.57
+  },
+  "browserCpuSecondsEstimate": 3.698,
+  "originBytesBeforeScans": 81195,
+  "storageSamples": [
+    {
+      "revisions": 1,
+      "estimatedOriginBytes": 272334,
+      "panelHeapBytes": 1192508
+    },
+    {
+      "revisions": 32,
+      "estimatedOriginBytes": 6334190,
+      "panelHeapBytes": 2713760
+    },
+    {
+      "revisions": 64,
+      "estimatedOriginBytes": 12591771,
+      "panelHeapBytes": 6043448
+    },
+    {
+      "revisions": 96,
+      "estimatedOriginBytes": 18850926,
+      "panelHeapBytes": 11868228
+    },
+    {
+      "revisions": 128,
+      "estimatedOriginBytes": 25110131,
+      "panelHeapBytes": 17988880
+    }
+  ],
+  "currentBundle": {
+    "bytes": 315407,
+    "exportMs": 25,
+    "originalCount": 1,
+    "candidates": 128
+  },
+  "independentSha256Matches": 128,
+  "clearVerified": true,
+  "limits": "One bounded run. Origin usage is approximate. Heap samples cover the panel only. CPU excludes exited processes. No real Chrome action grant exercised."
+}

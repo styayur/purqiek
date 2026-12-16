@@ -1,0 +1,7 @@
+# Purqiek discovered calendar feeds
+# Links only; feed contents were not fetched for this list.
+
+title	detection	access	url
+Remote feed (other origin)	link	not-read	http://127.0.0.1:51925/other-feed.ics
+Fixture ICS feed	link	parsed	http://127.0.0.1:51926/site-feed.ics
+Tokenized feed link	link	not-read	http://127.0.0.1:51926/site-feed.ics?token=redacted

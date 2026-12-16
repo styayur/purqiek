@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # originally v4, v4.4.0
         with:
           repository: styayur/zakruor
-          ref: 4b10895ca95289784b6633cd8448a2fdc314c038
+          ref: b5be674e2fe5d04b558fa064a80244689e7a62ea
           path: .zakruor
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # originally v4, v4.4.0
@@ -59,10 +59,10 @@ jobs:
           name: release-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: error
           path: |
-            release/purqiek-extension-v0.1.0.zip
-            release/purqiek-website-v0.1.0.zip
+            release/purqiek-extension-v1.0.0.zip
+            release/purqiek-website-v1.0.0.zip
             release/SHA256SUMS.txt
-            docs/release-notes-0.1.0.md
+            CHANGELOG.md
 
   publish:
     needs: build
@@ -91,9 +91,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            release/purqiek-extension-v0.1.0.zip \
-            release/purqiek-website-v0.1.0.zip \
+            release/purqiek-extension-v1.0.0.zip \
+            release/purqiek-website-v1.0.0.zip \
             release/SHA256SUMS.txt \
             --verify-tag \
-            --title "Purqiek 0.1.0 — Genesis" \
-            --notes-file docs/release-notes-0.1.0.md
+            --title "Purqiek 1.0.0 — Stable" \
+            --notes-file CHANGELOG.md

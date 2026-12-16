@@ -35,6 +35,7 @@ export interface ResourceRecord {
 }
 
 export interface CandidateRecord {
+  fields?: Record<string, string | string[]>;
   id: string;
   resourceId: string;
   uid?: string;
@@ -77,6 +78,16 @@ export interface OriginalRecord {
   size: number;
 }
 
+export interface OriginalVersion extends OriginalRecord {
+  captureKind: "http-response" | "dom-text" | "legacy-unknown";
+  source: string;
+  capturedAt?: string;
+  firstSeen?: string;
+  lastSeen?: string;
+}
+
+export type VersionInfo = Omit<OriginalVersion, "data">;
+
 export interface BundleWarning {
   code: string;
   message: string;
@@ -91,7 +102,7 @@ export interface DiscoveryBundle {
   eventCandidates: CandidateRecord[];
   evidence: EvidenceItem[];
   coverage: CoverageRecord[];
-  originals: OriginalRecord[];
+  originals: OriginalVersion[];
   warnings: BundleWarning[];
 }
 
@@ -116,12 +127,42 @@ export interface ScanPayload {
   stats: ScanStats;
 }
 
+export interface FetchFailure {
+  code: string;
+  httpStatus?: number;
+  retryable: boolean;
+  at: string;
+}
+
 export interface StoredResource extends ResourceRecord {
+  currentVersionId?: string;
   identityKey: string;
   sources: string[];
   firstSeen: string;
   lastSeen: string;
   coverageRecord?: CoverageRecord;
+  finalUrl?: string;
+  mediaType?: string;
+  declaredLength?: number;
+  lastFailure?: FetchFailure;
+  contentChangedAt?: string;
+  /** Local-only webcal lifecycle. can-read derives from contentAccess, archived from currentVersionId. */
+  webcalState?: "discovered" | "can-open";
+}
+
+export interface GrantRecord {
+  origin: string;
+  grantedAt: string;
+}
+
+export interface RestoreRecord {
+  id: string;
+  resourceId: string;
+  fromVersionId?: string;
+  toVersionId: string;
+  before?: string;
+  after: string;
+  at: string;
 }
 
 export interface StoredEvent extends CandidateRecord {

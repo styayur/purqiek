@@ -1,4 +1,5 @@
 import type { StoredResource } from "../shared/types.js";
+import { redactText, sanitizeUrl } from "../shared/url.js";
 
 export interface FeedListResult {
   text: string;
@@ -6,7 +7,7 @@ export interface FeedListResult {
 }
 
 function labelFor(resource: StoredResource): string {
-  return resource.title?.trim() || resource.sourceUrl || resource.pageUrl;
+  return redactText(resource.title?.trim() || "Calendar link").replace(/[\t\n\r]/g, " ");
 }
 
 /** Lists discovered calendar links/feeds only. Nothing is fetched and no event is implied. */
@@ -21,7 +22,8 @@ export function buildFeedList(resources: StoredResource[]): FeedListResult {
   ];
   for (const resource of sorted) {
     const detection = resource.detectionMethod;
-    lines.push(`${labelFor(resource)}\t${detection}\t${resource.contentAccess}\t${resource.sourceUrl}`);
+    const url = sanitizeUrl(resource.sourceUrl)?.url;
+    lines.push(`${labelFor(resource)}\t${detection}\t${resource.contentAccess}\t${url}`);
   }
   return { text: `${lines.join("\n")}\n`, count: sorted.length };
 }

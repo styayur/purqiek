@@ -5,7 +5,7 @@ import addFormats from "ajv-formats";
 import { describe, expect, it } from "vitest";
 import { buildDiscoveryBundle } from "../src/export/discovery-bundle.js";
 import { mergeScan } from "../src/storage/merge.js";
-import type { OriginalRecord } from "../src/shared/types.js";
+import type { OriginalVersion } from "../src/shared/types.js";
 import { FIXED_TIME, ROOT, detectFixture } from "./helpers.js";
 
 const schema = JSON.parse(readFileSync(resolve(ROOT, "src/contract/purqiek-discovery-1.schema.json"), "utf8")) as object;
@@ -20,14 +20,17 @@ describe("buildDiscoveryBundle", () => {
   it("produces a schema-valid bundle from detected and merged data", () => {
     const { result } = detectFixture("full-event.html");
     const { collection } = mergeScan(result.payload, { resources: [], events: [] }, FIXED_TIME);
-    const original: OriginalRecord = {
+    const resource = collection.resources.find((item) => item.detectionMethod === "embedded-ical")!;
+    const original: OriginalVersion = {
       id: "org_00000001",
-      resourceId: collection.resources.find((resource) => resource.detectionMethod === "embedded-ical")!.id,
+      resourceId: resource.id,
       contentType: "text/calendar",
       sha256: "a".repeat(64),
       encoding: "base64",
       data: "QkVHSU46VkNBTEVOREFS",
       size: 15,
+      captureKind: "dom-text",
+      source: resource.sourceUrl ?? resource.pageUrl,
     };
     const bundle = buildDiscoveryBundle({ ...collection, originals: [original], createdAt: FIXED_TIME });
     const validate = validator();
@@ -35,7 +38,7 @@ describe("buildDiscoveryBundle", () => {
     expect(validate.errors ?? []).toEqual([]);
     expect(ok).toBe(true);
     expect(bundle.schema).toBe("purqiek-discovery/1");
-    expect(bundle.generator).toEqual({ name: "purqiek", version: "0.1.0" });
+    expect(bundle.generator).toEqual({ name: "purqiek", version: "1.0.0" });
     expect(bundle.eventCandidates).toHaveLength(9);
     expect(bundle.resources).toHaveLength(8);
     expect(bundle.evidence).toHaveLength(9);

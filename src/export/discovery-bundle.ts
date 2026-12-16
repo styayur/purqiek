@@ -1,10 +1,11 @@
+import { base64ToBytes, bytesToBase64, sha256Hex } from "../shared/bytes.js";
+import { sanitizeMetadata, sanitizeUrl } from "../shared/url.js";
 import type {
   BundleWarning,
   CandidateRecord,
   DiscoveryBundle,
-  EvidenceItem,
-  EvidenceSourceKind,
   OriginalRecord,
+  OriginalVersion,
   ResourceRecord,
   StoredEvent,
   StoredResource,
@@ -14,7 +15,7 @@ import { DETECTOR_NAME, DISCOVERY_SCHEMA, VERSION } from "../shared/version.js";
 export interface BundleBuildInput {
   resources: StoredResource[];
   events: StoredEvent[];
-  originals: OriginalRecord[];
+  originals: OriginalVersion[];
   createdAt: string;
 }
 
@@ -50,6 +51,7 @@ function stripCandidate(event: StoredEvent): CandidateRecord {
     status: event.status,
     warnings: [...event.warnings],
   };
+  if (event.fields) record.fields = event.fields;
   if (event.uid) record.uid = event.uid;
   if (event.recurrenceId) record.recurrenceId = event.recurrenceId;
   if (event.title) record.title = event.title;
@@ -58,78 +60,86 @@ function stripCandidate(event: StoredEvent): CandidateRecord {
   return record;
 }
 
-function evidenceSourceFor(resource: ResourceRecord | undefined): EvidenceSourceKind {
-  switch (resource?.detectionMethod) {
-    case "json-ld":
-      return "json-ld";
-    case "microdata":
-      return "microdata";
-    case "microformats":
-      return "microformats";
-    case "embedded-ical":
-      return "embedded-ical";
-    case "link":
-    case "alternate-link":
-    case "webcal-link":
-      return "link";
-    default:
-      return "dom";
+export async function verifyOriginal(original: OriginalRecord): Promise<void> {
+  if (original.contentType !== "text/calendar" || original.encoding !== "base64" ||
+      original.data.length > 8_000_000 || original.size > 6_000_000 || !/^[0-9a-f]{64}$/.test(original.sha256)) {
+    throw new Error("INVALID_ARCHIVE_METADATA");
+  }
+  let bytes: Uint8Array;
+  try {
+    bytes = base64ToBytes(original.data);
+  } catch {
+    throw new Error("INVALID_ARCHIVE_ENCODING");
+  }
+  if (bytesToBase64(bytes) !== original.data || bytes.length !== original.size || await sha256Hex(bytes) !== original.sha256) {
+    throw new Error("INVALID_ARCHIVE_DIGEST");
   }
 }
 
-/** Serializes the stored collection as a purqiek-discovery/1 bundle. Only observable data is
- * written: no inferred events, and no credential-bearing URLs (they were sanitized at detection). */
-export function buildDiscoveryBundle(input: BundleBuildInput): DiscoveryBundle {
-  const resources = input.resources.map(stripResource);
-  const resourceById = new Map(input.resources.map((resource) => [resource.id, resource]));
-  const resourceIds = new Set(resources.map((resource) => resource.id));
-  const eventCandidates = input.events.filter((event) => resourceIds.has(event.resourceId)).map(stripCandidate);
-  const evidenceById = new Map<string, EvidenceItem>();
-  for (const event of input.events) {
-    if (evidenceById.has(event.evidenceId)) continue;
-    if (event.evidenceItem) {
-      evidenceById.set(event.evidenceId, { ...event.evidenceItem });
-      continue;
-    }
-    const resource = resourceById.get(event.resourceId);
-    const fallback: EvidenceItem = {
-      id: event.evidenceId,
-      resourceId: event.resourceId,
-      candidateId: event.id,
-      sourceKind: evidenceSourceFor(resource),
-      pageUrl: resource?.pageUrl ?? "",
-    };
-    evidenceById.set(event.evidenceId, fallback);
+function indexById<T extends { id: string }>(items: T[], limit: number): Map<string, T> {
+  if (items.length > limit) throw new Error("BUNDLE_RECORD_LIMIT");
+  const index = new Map<string, T>();
+  for (const item of items) {
+    if (!/^[a-z]+_[a-f0-9]{8,64}$/.test(item.id) || index.has(item.id)) throw new Error("INVALID_BUNDLE_ID");
+    index.set(item.id, item);
   }
-  const evidence = [...evidenceById.values()];
-  const originals = input.originals.filter((original) => resourceIds.has(original.resourceId));
+  return index;
+}
+
+/** The pure metadata projection expects previously verified original bytes. */
+export function buildDiscoveryBundle(input: BundleBuildInput): DiscoveryBundle {
+  const resources = sanitizeMetadata(input.resources.map(stripResource));
+  const eventCandidates = sanitizeMetadata(input.events.map(stripCandidate));
+  const resourceById = indexById(resources, 1000);
+  indexById(eventCandidates, 10000);
+  const coverage = input.resources.map((resource) => {
+    const item = resource.coverageRecord;
+    if (!item || item.id !== resource.coverageId || item.resourceId !== resource.id) throw new Error("INVALID_COVERAGE_REFERENCE");
+    return sanitizeMetadata(item);
+  });
+  indexById(coverage, 1000);
+  const evidence = input.events.map((event) => {
+    const item = event.evidenceItem;
+    if (!item || item.id !== event.evidenceId || item.candidateId !== event.id || item.resourceId !== event.resourceId ||
+        !resourceById.has(event.resourceId)) throw new Error("INVALID_EVIDENCE_REFERENCE");
+    return sanitizeMetadata(item);
+  });
+  indexById(evidence, 10000);
+  indexById(input.originals, 100);
+  const originals = input.originals.map(({ id, resourceId, contentType, sha256, encoding, data, size, ...extra }) => {
+    const resource = resourceById.get(resourceId);
+    if (!resource || (resource.sha256 && resource.sha256 !== sha256) || (resource.size !== undefined && resource.size !== size)) {
+      throw new Error("INVALID_ARCHIVE_REFERENCE");
+    }
+    return { ...sanitizeMetadata(extra), id, resourceId, contentType, sha256, encoding, data, size };
+  });
 
   const warnings: BundleWarning[] = [];
-  for (const resource of input.resources) {
-    for (const warning of resource.warnings ?? []) {
-      warnings.push({ code: `RESOURCE_${warning.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`, message: warning, resourceId: resource.id });
+  for (const resource of resources) {
+    if (resource.warnings?.length || resource.diagnosticCodes?.length) {
+      warnings.push({ code: "RESOURCE_DIAGNOSTICS", message: "Review this resource's warnings and diagnostic codes.", resourceId: resource.id });
     }
-    if (resource.sensitiveUrl) {
-      warnings.push({ code: "SENSITIVE_URL_REDACTED", message: "A resource URL contained credential-like values; it was redacted.", resourceId: resource.id });
+    if (resource.sensitiveUrl || sanitizeUrl(resource.sourceUrl)?.sensitive) {
+      warnings.push({ code: "SENSITIVE_URL_REDACTED", message: "A sensitive resource URL was redacted.", resourceId: resource.id });
     }
   }
-  const conflicted = eventCandidates.filter((candidate) => input.events.find((event) => event.id === candidate.id)?.conflict);
-  if (conflicted.length > 0) {
+  const conflicts = input.events.filter((event) => event.conflict).length;
+  if (conflicts) {
     warnings.push({
       code: "CANDIDATE_CONFLICTS",
-      message: `${conflicted.length} candidate(s) share identity with different content; all versions are preserved.`,
+      message: conflicts + " candidate(s) share identity with different content. All versions are preserved.",
     });
   }
-
+  if (warnings.length > 1000) throw new Error("BUNDLE_RECORD_LIMIT");
   return {
-    schema: DISCOVERY_SCHEMA as DiscoveryBundle["schema"],
+    schema: DISCOVERY_SCHEMA,
     generator: { name: DETECTOR_NAME, version: VERSION },
     createdAt: input.createdAt,
-    resources,
-    eventCandidates,
-    evidence,
-    coverage: input.resources.flatMap((resource) => (resource.coverageRecord ? [{ ...resource.coverageRecord }] : [])),
-    originals: originals.map((original) => ({ ...original })),
-    warnings,
+    resources, eventCandidates, evidence, coverage, originals, warnings,
   };
+}
+
+export async function verifiedBundle(input: BundleBuildInput): Promise<DiscoveryBundle> {
+  for (const original of input.originals) await verifyOriginal(original);
+  return buildDiscoveryBundle(input);
 }

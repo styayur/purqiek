@@ -1,0 +1,459 @@
+{
+  "schema": "purqiek-discovery/1",
+  "generator": {
+    "name": "purqiek",
+    "version": "0.1.0"
+  },
+  "createdAt": "2026-12-12T08:56:20.244Z",
+  "resources": [
+    {
+      "id": "res_0b32bc39737f1c3b0324ac12262eac613d6a1ba4daa1554e06e496a7d8cd6fb0",
+      "resourceType": "structured-event-collection",
+      "detectionMethod": "microdata",
+      "sourceKind": "page",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "contentAccess": "parsed",
+      "coverageId": "cov_0b32bc39737f1c3b0324ac12262eac613d6a1ba4daa1554e06e496a7d8cd6fb0",
+      "title": "Microdata events"
+    },
+    {
+      "id": "res_10001d6fdd1ab42f9f0a65968650e0d7b248f51f06592d09c99319ab853556e1",
+      "resourceType": "calendar-file",
+      "detectionMethod": "link",
+      "sourceKind": "url",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "contentAccess": "not-read",
+      "coverageId": "cov_10001d6fdd1ab42f9f0a65968650e0d7b248f51f06592d09c99319ab853556e1",
+      "title": "Remote feed (other origin)",
+      "sourceUrl": "http://127.0.0.1:51925/other-feed.ics",
+      "diagnosticCodes": [
+        "CROSS_ORIGIN_NOT_FETCHED"
+      ]
+    },
+    {
+      "id": "res_493ee5c98d205f1088cad2791b97124ec42ea58bd88500a47d92b8e6fc2c64b8",
+      "resourceType": "structured-event-collection",
+      "detectionMethod": "microformats",
+      "sourceKind": "page",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "contentAccess": "parsed",
+      "coverageId": "cov_493ee5c98d205f1088cad2791b97124ec42ea58bd88500a47d92b8e6fc2c64b8",
+      "title": "h-event microformats"
+    },
+    {
+      "id": "res_8e29b2cdf47a9ce13f5b69d6009d1a6b960178442035f26fd5ab27d816c66238",
+      "resourceType": "embedded-calendar",
+      "detectionMethod": "embedded-ical",
+      "sourceKind": "page",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "contentAccess": "parsed",
+      "coverageId": "cov_8e29b2cdf47a9ce13f5b69d6009d1a6b960178442035f26fd5ab27d816c66238",
+      "title": "Embedded VCALENDAR",
+      "sha256": "4a3ffa894a2e8ef102e73d4fa19eef20ac6b88f646dfae93a36d9fc84ab0517b",
+      "size": 150,
+      "contentType": "text/calendar"
+    },
+    {
+      "id": "res_ba9ae2c72aea53885d8457b6a46ef4f08576d513e90bc946c8fe5682b8d27cdc",
+      "resourceType": "structured-event-collection",
+      "detectionMethod": "json-ld",
+      "sourceKind": "page",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "contentAccess": "parsed",
+      "coverageId": "cov_ba9ae2c72aea53885d8457b6a46ef4f08576d513e90bc946c8fe5682b8d27cdc",
+      "title": "JSON-LD events"
+    },
+    {
+      "id": "res_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "resourceType": "calendar-file",
+      "detectionMethod": "link",
+      "sourceKind": "url",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "contentAccess": "parsed",
+      "coverageId": "cov_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "title": "Fixture ICS feed",
+      "sourceUrl": "http://127.0.0.1:51926/site-feed.ics",
+      "sha256": "3a2280b03058b6d158a343e634e491859612ed1573d26dc0b27837a621b76c70",
+      "size": 766,
+      "contentType": "text/calendar",
+      "fetchedAt": "2026-12-12T08:56:14.980Z"
+    },
+    {
+      "id": "res_ee992bb1905f13ed51b67dccde154ed32c1c32bded4e70c5077b3b1f758dff92",
+      "resourceType": "calendar-file",
+      "detectionMethod": "link",
+      "sourceKind": "url",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "contentAccess": "not-read",
+      "coverageId": "cov_ee992bb1905f13ed51b67dccde154ed32c1c32bded4e70c5077b3b1f758dff92",
+      "title": "Tokenized feed link",
+      "sourceUrl": "http://127.0.0.1:51926/site-feed.ics?token=redacted",
+      "sensitiveUrl": true,
+      "diagnosticCodes": [
+        "SENSITIVE_URL_NOT_FETCHED"
+      ]
+    }
+  ],
+  "eventCandidates": [
+    {
+      "id": "evt_0012734a51b7585221a42379ed5b6cc32bfd1dfa71f62fcd0470fc7ba828ebe8",
+      "resourceId": "res_ee992bb1905f13ed51b67dccde154ed32c1c32bded4e70c5077b3b1f758dff92",
+      "timeSemantics": "unknown",
+      "evidenceId": "evd_0012734a51b7585221a42379ed5b6cc32bfd1dfa71f62fcd0470fc7ba828ebe8",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "incomplete",
+      "warnings": [
+        "resource-not-read"
+      ]
+    },
+    {
+      "id": "evt_af6d6ac2e107caa8de6643c58d0b5d474a5a0c913119f40456c4db171f30ffb7",
+      "resourceId": "res_0b32bc39737f1c3b0324ac12262eac613d6a1ba4daa1554e06e496a7d8cd6fb0",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_af6d6ac2e107caa8de6643c58d0b5d474a5a0c913119f40456c4db171f30ffb7",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "fields": {},
+      "uid": "e2e-micro-1",
+      "title": "Microdata fixture event",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-09-21T10:00:00Z"
+      }
+    },
+    {
+      "id": "evt_d8c9dab0240df6fd4fbdd1fcf72ce2f15609a048b3ac0cbace8abbf54accc6b3",
+      "resourceId": "res_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_d8c9dab0240df6fd4fbdd1fcf72ce2f15609a048b3ac0cbace8abbf54accc6b3",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "cancelled",
+      "warnings": [],
+      "uid": "site-feed-3",
+      "title": "Fixture feed cancelled",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-09-22T12:00:00Z"
+      }
+    },
+    {
+      "id": "evt_42419338b02016af0c4b35f1a0f7495fdcbb91b260d9ca3ffc2840107d0869c4",
+      "resourceId": "res_ba9ae2c72aea53885d8457b6a46ef4f08576d513e90bc946c8fe5682b8d27cdc",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_42419338b02016af0c4b35f1a0f7495fdcbb91b260d9ca3ffc2840107d0869c4",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "fields": {},
+      "uid": "https://127.0.0.1/e2e/jsonld-event",
+      "title": "JSON-LD fixture event",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-09-12T18:30:00Z"
+      }
+    },
+    {
+      "id": "evt_82309a271dba08931d604cc59ac7014f4929b6349a19c83b947a956ee8507dff",
+      "resourceId": "res_8e29b2cdf47a9ce13f5b69d6009d1a6b960178442035f26fd5ab27d816c66238",
+      "timeSemantics": "date",
+      "evidenceId": "evd_82309a271dba08931d604cc59ac7014f4929b6349a19c83b947a956ee8507dff",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "uid": "e2e-embedded-1",
+      "title": "Embedded fixture all-day",
+      "start": {
+        "kind": "date",
+        "value": "2026-12-24"
+      }
+    },
+    {
+      "id": "evt_63e3fca62067d82a4fe8a0d5c0867971ba51750da52f13927d5a4dfeca6db86d",
+      "resourceId": "res_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "timeSemantics": "date",
+      "evidenceId": "evd_63e3fca62067d82a4fe8a0d5c0867971ba51750da52f13927d5a4dfeca6db86d",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "uid": "site-feed-2",
+      "title": "Fixture feed all-day",
+      "start": {
+        "kind": "date",
+        "value": "2026-09-21"
+      }
+    },
+    {
+      "id": "evt_42f0a3785d9a15091a8b60f76cacde270c1dbff4f895ba67cfbe355ea9287a7e",
+      "resourceId": "res_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_42f0a3785d9a15091a8b60f76cacde270c1dbff4f895ba67cfbe355ea9287a7e",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "uid": "site-feed-1",
+      "title": "Fixture feed event one",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-09-20T16:00:00Z"
+      },
+      "end": {
+        "kind": "date-time",
+        "value": "2026-09-20T17:00:00Z"
+      }
+    },
+    {
+      "id": "evt_bab19bd9905c2a5297e168005d0d989a5e4a6f4d6d8f862fb3de25f88862658e",
+      "resourceId": "res_10001d6fdd1ab42f9f0a65968650e0d7b248f51f06592d09c99319ab853556e1",
+      "timeSemantics": "unknown",
+      "evidenceId": "evd_bab19bd9905c2a5297e168005d0d989a5e4a6f4d6d8f862fb3de25f88862658e",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "incomplete",
+      "warnings": [
+        "resource-not-read"
+      ]
+    },
+    {
+      "id": "evt_f8edf0737fbf52aa8f1af648ad3760221a5b802daee2dc7dab5cae71ac1cf574",
+      "resourceId": "res_493ee5c98d205f1088cad2791b97124ec42ea58bd88500a47d92b8e6fc2c64b8",
+      "timeSemantics": "utc",
+      "evidenceId": "evd_f8edf0737fbf52aa8f1af648ad3760221a5b802daee2dc7dab5cae71ac1cf574",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "fields": {},
+      "uid": "e2e-h-event-1",
+      "title": "h-event fixture",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-10-01T09:00:00Z"
+      }
+    },
+    {
+      "id": "evt_ce8bf1ba9400cad0c1f61094483056b4f619a53875d1f445bba4b47fc34b09a7",
+      "resourceId": "res_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "timeSemantics": "zoned",
+      "evidenceId": "evd_ce8bf1ba9400cad0c1f61094483056b4f619a53875d1f445bba4b47fc34b09a7",
+      "detector": {
+        "name": "purqiek",
+        "version": "0.1.0"
+      },
+      "status": "unknown",
+      "warnings": [],
+      "fields": {
+        "vtimezone": "BEGIN:VTIMEZONE\r\nTZID:Custom/Office\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0800\r\nTZOFFSETTO:+0800\r\nEND:STANDARD\r\nEND:VTIMEZONE"
+      },
+      "uid": "site-feed-4",
+      "title": "Fixture feed ambiguous zone",
+      "start": {
+        "kind": "date-time",
+        "value": "2026-09-23T09:00:00",
+        "timezone": "Custom/Office"
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "candidateId": "evt_0012734a51b7585221a42379ed5b6cc32bfd1dfa71f62fcd0470fc7ba828ebe8",
+      "id": "evd_0012734a51b7585221a42379ed5b6cc32bfd1dfa71f62fcd0470fc7ba828ebe8",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "resourceId": "res_ee992bb1905f13ed51b67dccde154ed32c1c32bded4e70c5077b3b1f758dff92",
+      "selector": ":root > :nth-child(2) > :nth-child(3) > :nth-child(1)",
+      "sourceKind": "link",
+      "textSnippet": "Tokenized feed link"
+    },
+    {
+      "candidateId": "evt_af6d6ac2e107caa8de6643c58d0b5d474a5a0c913119f40456c4db171f30ffb7",
+      "id": "evd_af6d6ac2e107caa8de6643c58d0b5d474a5a0c913119f40456c4db171f30ffb7",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "resourceId": "res_0b32bc39737f1c3b0324ac12262eac613d6a1ba4daa1554e06e496a7d8cd6fb0",
+      "selector": ":root > :nth-child(2) > :nth-child(5)",
+      "sourceKind": "microdata"
+    },
+    {
+      "id": "evd_d8c9dab0240df6fd4fbdd1fcf72ce2f15609a048b3ac0cbace8abbf54accc6b3",
+      "resourceId": "res_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "candidateId": "evt_d8c9dab0240df6fd4fbdd1fcf72ce2f15609a048b3ac0cbace8abbf54accc6b3",
+      "sourceKind": "link",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "textSnippet": "http://127.0.0.1:51926/site-feed.ics"
+    },
+    {
+      "candidateId": "evt_42419338b02016af0c4b35f1a0f7495fdcbb91b260d9ca3ffc2840107d0869c4",
+      "id": "evd_42419338b02016af0c4b35f1a0f7495fdcbb91b260d9ca3ffc2840107d0869c4",
+      "jsonPath": "$.startDate",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "resourceId": "res_ba9ae2c72aea53885d8457b6a46ef4f08576d513e90bc946c8fe5682b8d27cdc",
+      "selector": ":root > :nth-child(1) > :nth-child(3)",
+      "sourceKind": "json-ld",
+      "textSnippet": "JSON-LD fixture event"
+    },
+    {
+      "candidateId": "evt_82309a271dba08931d604cc59ac7014f4929b6349a19c83b947a956ee8507dff",
+      "id": "evd_82309a271dba08931d604cc59ac7014f4929b6349a19c83b947a956ee8507dff",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "resourceId": "res_8e29b2cdf47a9ce13f5b69d6009d1a6b960178442035f26fd5ab27d816c66238",
+      "selector": "#embedded",
+      "sourceKind": "embedded-ical"
+    },
+    {
+      "id": "evd_63e3fca62067d82a4fe8a0d5c0867971ba51750da52f13927d5a4dfeca6db86d",
+      "resourceId": "res_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "candidateId": "evt_63e3fca62067d82a4fe8a0d5c0867971ba51750da52f13927d5a4dfeca6db86d",
+      "sourceKind": "link",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "textSnippet": "http://127.0.0.1:51926/site-feed.ics"
+    },
+    {
+      "id": "evd_42f0a3785d9a15091a8b60f76cacde270c1dbff4f895ba67cfbe355ea9287a7e",
+      "resourceId": "res_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "candidateId": "evt_42f0a3785d9a15091a8b60f76cacde270c1dbff4f895ba67cfbe355ea9287a7e",
+      "sourceKind": "link",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "textSnippet": "http://127.0.0.1:51926/site-feed.ics"
+    },
+    {
+      "candidateId": "evt_bab19bd9905c2a5297e168005d0d989a5e4a6f4d6d8f862fb3de25f88862658e",
+      "id": "evd_bab19bd9905c2a5297e168005d0d989a5e4a6f4d6d8f862fb3de25f88862658e",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "resourceId": "res_10001d6fdd1ab42f9f0a65968650e0d7b248f51f06592d09c99319ab853556e1",
+      "selector": ":root > :nth-child(2) > :nth-child(4) > :nth-child(1)",
+      "sourceKind": "link",
+      "textSnippet": "Remote feed (other origin)"
+    },
+    {
+      "candidateId": "evt_f8edf0737fbf52aa8f1af648ad3760221a5b802daee2dc7dab5cae71ac1cf574",
+      "id": "evd_f8edf0737fbf52aa8f1af648ad3760221a5b802daee2dc7dab5cae71ac1cf574",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "resourceId": "res_493ee5c98d205f1088cad2791b97124ec42ea58bd88500a47d92b8e6fc2c64b8",
+      "selector": ":root > :nth-child(2) > :nth-child(6)",
+      "sourceKind": "microformats"
+    },
+    {
+      "id": "evd_ce8bf1ba9400cad0c1f61094483056b4f619a53875d1f445bba4b47fc34b09a7",
+      "resourceId": "res_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "candidateId": "evt_ce8bf1ba9400cad0c1f61094483056b4f619a53875d1f445bba4b47fc34b09a7",
+      "sourceKind": "link",
+      "pageUrl": "http://127.0.0.1:51926/second",
+      "textSnippet": "http://127.0.0.1:51926/site-feed.ics"
+    }
+  ],
+  "coverage": [
+    {
+      "basis": "microdata event scopes",
+      "id": "cov_0b32bc39737f1c3b0324ac12262eac613d6a1ba4daa1554e06e496a7d8cd6fb0",
+      "resourceId": "res_0b32bc39737f1c3b0324ac12262eac613d6a1ba4daa1554e06e496a7d8cd6fb0",
+      "scope": "complete"
+    },
+    {
+      "basis": "linked resource not read",
+      "id": "cov_10001d6fdd1ab42f9f0a65968650e0d7b248f51f06592d09c99319ab853556e1",
+      "resourceId": "res_10001d6fdd1ab42f9f0a65968650e0d7b248f51f06592d09c99319ab853556e1",
+      "scope": "unknown"
+    },
+    {
+      "basis": "h-event roots",
+      "id": "cov_493ee5c98d205f1088cad2791b97124ec42ea58bd88500a47d92b8e6fc2c64b8",
+      "resourceId": "res_493ee5c98d205f1088cad2791b97124ec42ea58bd88500a47d92b8e6fc2c64b8",
+      "scope": "complete"
+    },
+    {
+      "basis": "text embedded in page",
+      "id": "cov_8e29b2cdf47a9ce13f5b69d6009d1a6b960178442035f26fd5ab27d816c66238",
+      "resourceId": "res_8e29b2cdf47a9ce13f5b69d6009d1a6b960178442035f26fd5ab27d816c66238",
+      "scope": "complete"
+    },
+    {
+      "basis": "JSON-LD blocks on page",
+      "id": "cov_ba9ae2c72aea53885d8457b6a46ef4f08576d513e90bc946c8fe5682b8d27cdc",
+      "resourceId": "res_ba9ae2c72aea53885d8457b6a46ef4f08576d513e90bc946c8fe5682b8d27cdc",
+      "scope": "complete"
+    },
+    {
+      "basis": "VEVENT scan of linked calendar response",
+      "id": "cov_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "resourceId": "res_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "scope": "complete"
+    },
+    {
+      "basis": "linked resource not read",
+      "id": "cov_ee992bb1905f13ed51b67dccde154ed32c1c32bded4e70c5077b3b1f758dff92",
+      "resourceId": "res_ee992bb1905f13ed51b67dccde154ed32c1c32bded4e70c5077b3b1f758dff92",
+      "scope": "unknown"
+    }
+  ],
+  "originals": [
+    {
+      "source": "http://127.0.0.1:51926/second",
+      "captureKind": "dom-text",
+      "capturedAt": "2026-12-12T08:56:14.434Z",
+      "firstSeen": "2026-12-12T08:56:14.434Z",
+      "lastSeen": "2026-12-12T08:56:14.981Z",
+      "id": "org_da629b79e4c8263644c44d68199c9749651d46d073496c240bd82a645297acf3",
+      "resourceId": "res_8e29b2cdf47a9ce13f5b69d6009d1a6b960178442035f26fd5ab27d816c66238",
+      "contentType": "text/calendar",
+      "sha256": "4a3ffa894a2e8ef102e73d4fa19eef20ac6b88f646dfae93a36d9fc84ab0517b",
+      "encoding": "base64",
+      "data": "QkVHSU46VkNBTEVOREFSClZFUlNJT046Mi4wCkJFR0lOOlZFVkVOVApVSUQ6ZTJlLWVtYmVkZGVkLTEKRFRTVEFSVDtWQUxVRT1EQVRFOjIwMjYxMjI0ClNVTU1BUlk6RW1iZWRkZWQgZml4dHVyZSBhbGwtZGF5CkVORDpWRVZFTlQKRU5EOlZDQUxFTkRBUgogICAg",
+      "size": 150
+    },
+    {
+      "source": "http://127.0.0.1:51926/site-feed.ics",
+      "captureKind": "http-response",
+      "capturedAt": "2026-12-12T08:56:14.980Z",
+      "firstSeen": "2026-12-12T08:56:14.980Z",
+      "lastSeen": "2026-12-12T08:56:14.980Z",
+      "id": "org_9c72c40404adfeaa9a18bc031fede27eea4151f5e47b354a7034300265fff425",
+      "resourceId": "res_e161f1ab7ae0e20e484e3758ccff87b1a13e00c8423d15d3b50b6fbb3afd354e",
+      "contentType": "text/calendar",
+      "sha256": "3a2280b03058b6d158a343e634e491859612ed1573d26dc0b27837a621b76c70",
+      "encoding": "base64",
+      "data": "QkVHSU46VkNBTEVOREFSClZFUlNJT046Mi4wClBST0RJRDotLy9QdXJxaWVrLy9SZXZpc2VkIEZpeHR1cmUvL0VOCkJFR0lOOlZUSU1FWk9ORQpUWklEOkN1c3RvbS9PZmZpY2UKQkVHSU46U1RBTkRBUkQKRFRTVEFSVDoxOTcwMDEwMVQwMDAwMDAKVFpPRkZTRVRGUk9NOiswODAwClRaT0ZGU0VUVE86KzA4MDAKRU5EOlNUQU5EQVJECkVORDpWVElNRVpPTkUKQkVHSU46VkVWRU5UClVJRDpzaXRlLWZlZWQtMQpEVFNUQU1QOjIwMjYwMTAxVDAwMDAwMFoKRFRTVEFSVDoyMDI2MDkyMFQxNjAwMDBaCkRURU5EOjIwMjYwOTIwVDE3MDAwMFoKU1VNTUFSWTpGaXh0dXJlIGZlZWQgZXZlbnQgb25lCkVORDpWRVZFTlQKQkVHSU46VkVWRU5UClVJRDpzaXRlLWZlZWQtMgpEVFNUQU1QOjIwMjYwMTAxVDAwMDAwMFoKRFRTVEFSVDtWQUxVRT1EQVRFOjIwMjYwOTIxClNVTU1BUlk6Rml4dHVyZSBmZWVkIGFsbC1kYXkKRU5EOlZFVkVOVApCRUdJTjpWRVZFTlQKVUlEOnNpdGUtZmVlZC0zCkRUU1RBTVA6MjAyNjAxMDFUMDAwMDAwWgpEVFNUQVJUOjIwMjYwOTIyVDEyMDAwMFoKU1VNTUFSWTpGaXh0dXJlIGZlZWQgY2FuY2VsbGVkClNUQVRVUzpDQU5DRUxMRUQKRU5EOlZFVkVOVApCRUdJTjpWRVZFTlQKVUlEOnNpdGUtZmVlZC00CkRUU1RBTVA6MjAyNjAxMDFUMDAwMDAwWgpEVFNUQVJUO1RaSUQ9Q3VzdG9tL09mZmljZToyMDI2MDkyM1QwOTAwMDAKU1VNTUFSWTpGaXh0dXJlIGZlZWQgYW1iaWd1b3VzIHpvbmUKRU5EOlZFVkVOVApFTkQ6VkNBTEVOREFSCg==",
+      "size": 766
+    }
+  ],
+  "warnings": [
+    {
+      "code": "RESOURCE_DIAGNOSTICS",
+      "message": "Review this resource's warnings and diagnostic codes.",
+      "resourceId": "res_10001d6fdd1ab42f9f0a65968650e0d7b248f51f06592d09c99319ab853556e1"
+    },
+    {
+      "code": "RESOURCE_DIAGNOSTICS",
+      "message": "Review this resource's warnings and diagnostic codes.",
+      "resourceId": "res_ee992bb1905f13ed51b67dccde154ed32c1c32bded4e70c5077b3b1f758dff92"
+    },
+    {
+      "code": "SENSITIVE_URL_REDACTED",
+      "message": "A sensitive resource URL was redacted.",
+      "resourceId": "res_ee992bb1905f13ed51b67dccde154ed32c1c32bded4e70c5077b3b1f758dff92"
+    }
+  ]
+}

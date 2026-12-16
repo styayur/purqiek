@@ -6,7 +6,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { launchExtension, openSidePanel } from "./helpers.js";
 
-const releaseDir = resolve(process.cwd(), "release");
+const releaseDir = resolve(process.cwd(), process.env.PURQIEK_CANDIDATE === "1" ? "release/candidate" : "release");
 
 function extract(zip: string) {
   const destination = mkdtempSync(join(tmpdir(), "purqiek-zip-"));
@@ -28,7 +28,10 @@ function extract(zip: string) {
     const localExtraLength = buffer.readUInt16LE(localOffset + 28);
     const dataStart = localOffset + 30 + localNameLength + localExtraLength;
     const raw = buffer.subarray(dataStart, dataStart + compressedSize);
+    if (/[\\:\x00-\x1f]/.test(name) || name.split("/").some(part => !part || /[. ]$/.test(part))) throw new Error("Unsafe ZIP entry");
+    if (name !== buffer.subarray(localOffset + 30, localOffset + 30 + localNameLength).toString("utf8")) throw new Error("Mismatched ZIP name");
     const target = resolve(destination, name);
+    if (!target.startsWith(destination + sep) || existsSync(target)) throw new Error("Unsafe extraction target");
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, method === 8 ? inflateRawSync(raw) : raw);
     central += 46 + nameLength + extraLength + commentLength;
@@ -50,8 +53,8 @@ function digest(file: string) {
 }
 
 test("release ZIPs extract with correct paths and the extension loads unpacked", async () => {
-  const extensionZip = join(releaseDir, "purqiek-extension-v0.1.0.zip");
-  const websiteZip = join(releaseDir, "purqiek-website-v0.1.0.zip");
+  const extensionZip = join(releaseDir, "purqiek-extension-v1.0.0.zip");
+  const websiteZip = join(releaseDir, "purqiek-website-v1.0.0.zip");
   expect(existsSync(extensionZip)).toBe(true);
   expect(existsSync(websiteZip)).toBe(true);
 
@@ -63,18 +66,18 @@ test("release ZIPs extract with correct paths and the extension loads unpacked",
   }
 
   const manifest = JSON.parse(readFileSync(join(extensionDir, "manifest.json"), "utf8"));
-  expect(manifest.version).toBe("0.1.0");
+  expect(manifest.version).toBe("1.0.0");
   expect(manifest.host_permissions).toEqual([]);
 
   const websiteDir = extract(websiteZip);
   expect(files(websiteDir).sort()).toEqual(["assets/icon-128.png", "assets/icon-16.png", "assets/icon-48.png", "index.html", "privacy.html", "styles.css"]);
-  expect(readFileSync(join(websiteDir, "index.html"), "utf8")).toContain('data-version="0.1.0"');
+  expect(readFileSync(join(websiteDir, "index.html"), "utf8")).toContain('data-version="1.0.0"');
 
   const { context, extensionId } = await launchExtension(extensionDir);
   try {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-    await expect(popup.locator("body")).toContainText("0.1.0");
+    await expect(popup.locator("body")).toContainText("1.0.0");
     const panel = await openSidePanel(context, extensionId);
     await expect(panel.locator("body")).toContainText("Purqiek");
   } finally {

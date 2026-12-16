@@ -24,6 +24,8 @@ check(
   permissions.join(","),
 );
 check("no-host-permissions", (manifest.host_permissions ?? []).length === 0, JSON.stringify(manifest.host_permissions ?? []));
+check("no-optional-permissions", !manifest.optional_host_permissions && !manifest.optional_permissions, "activeTab only");
+check("no-all-urls-pattern", !JSON.stringify(manifest).includes("<all_urls>"), JSON.stringify(manifest).includes("<all_urls>") ? "found <all_urls>" : "absent");
 check("no-content-scripts", manifest.content_scripts === undefined, String(manifest.content_scripts));
 check("no-web-accessible-resources", manifest.web_accessible_resources === undefined, String(manifest.web_accessible_resources));
 check("no-externally-connectable", manifest.externally_connectable === undefined, String(manifest.externally_connectable));

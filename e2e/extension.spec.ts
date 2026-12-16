@@ -101,6 +101,12 @@ test("scan, collect, dedupe, export, survive worker and browser restart", async 
     await expect(driver.getByText(/2 excluded with reasons/)).toBeVisible();
 
     const bundlePath = join(downloads, "bundle.json");
+    const defaultBundle = await sendMessage<{ ok: boolean; data: { base64: string } }>(driver, { type: "export-bundle" });
+    expect(defaultBundle.ok).toBe(true);
+    expect(JSON.parse(Buffer.from(defaultBundle.data.base64, "base64").toString("utf8")).originals).toEqual([]);
+    const include = driver.getByRole("checkbox", { name: /Include unredacted current captures/ });
+    await expect(include).not.toBeChecked();
+    await include.check();
     const bundleStart = performance.now();
     const [bundleDownload] = await Promise.all([
       driver.waitForEvent("download"),

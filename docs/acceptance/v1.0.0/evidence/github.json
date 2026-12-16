@@ -1,0 +1,47 @@
+{
+  "main": "79017ee0c637fa7a0e63859bc9bce068ca76c96d",
+  "pr": {
+    "base": "79017ee0c637fa7a0e63859bc9bce068ca76c96d",
+    "draft": true,
+    "head": "447b6c8008fbb33f3197511860fa8cded2fe454a",
+    "html_url": "https://github.com/styayur/purqiek/pull/2",
+    "state": "open"
+  },
+  "ci": {
+    "conclusion": "success",
+    "head_sha": "447b6c8008fbb33f3197511860fa8cded2fe454a",
+    "html_url": "https://github.com/styayur/purqiek/actions/runs/48954866490",
+    "name": "CI",
+    "status": "completed"
+  },
+  "codeQL": {
+    "conclusion": "success",
+    "head_sha": "447b6c8008fbb33f3197511860fa8cded2fe454a",
+    "html_url": "https://github.com/styayur/purqiek/actions/runs/48954866469",
+    "name": "CodeQL",
+    "status": "completed"
+  },
+  "prAlerts": [],
+  "defaultAlerts": [
+    {
+      "html_url": "https://github.com/styayur/purqiek/security/code-scanning/1",
+      "level": "high",
+      "ref": "refs/heads/main",
+      "rule": "js/incomplete-url-substring-sanitization"
+    }
+  ],
+  "tags": [
+    {
+      "name": "v0.1.0",
+      "sha": "b054ad3bf1ba5a0b83b76616d30acffe1c106675"
+    }
+  ],
+  "releases": [
+    {
+      "draft": false,
+      "html_url": "https://github.com/styayur/purqiek/releases/tag/v0.1.0",
+      "prerelease": false,
+      "tag_name": "v0.1.0"
+    }
+  ]
+}

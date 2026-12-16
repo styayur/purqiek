@@ -1,3 +1,7 @@
+# Candidate architecture
+
+The worker validates sender context, reads bounded response streams and commits resource links and capture versions in one IndexedDB transaction. See [current API and data flow](docs/engineering/candidate.md). The following sections document Genesis.
+
 # Architecture
 
 Purqiek is a Manifest V3 extension with three runtime contexts: an injected

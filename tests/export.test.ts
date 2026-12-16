@@ -1,3 +1,4 @@
+import { fixture } from "./helpers.js";
 import { describe, expect, it } from "vitest";
 import { buildEventsIcs } from "../src/export/event-ics.js";
 import { buildFeedList } from "../src/export/feed-list.js";
@@ -45,6 +46,7 @@ describe("buildEventsIcs", () => {
         event({ uid: "floating-1", timeSemantics: "floating", start: { kind: "date-time", value: "2026-09-12T18:30:00" } }),
         event({
           uid: "zoned-1",
+          fields: { vtimezone: fixture("ics/zone-new-york.ics").trim() },
           timeSemantics: "zoned",
           start: { kind: "date-time", value: "2026-09-12T18:30:00", timezone: "America/New_York" },
         }),

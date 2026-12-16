@@ -1,0 +1,180 @@
+## npm run typecheck
+
+> purqiek@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+## npm test
+
+> purqiek@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 Purqiek
+
+
+ Test Files  13 passed (13)
+      Tests  113 passed (113)
+   Start at  16:54:10
+   Duration  3.29s (import 83%, tests 15%, transform 2%, worker 1%)
+
+## npm run validate:manifest
+
+> purqiek@0.1.0 validate:manifest
+> node tools/validate-manifest.mjs
+
+PASS manifest-version-matches-version.ts — manifest 0.1.0 vs source 0.1.0
+PASS manifest-v3 — 3
+PASS minimal-permissions — activeTab,scripting,storage,sidePanel
+PASS no-host-permissions — []
+PASS no-content-scripts — undefined
+PASS no-web-accessible-resources — undefined
+PASS no-externally-connectable — undefined
+PASS csp-no-remote-script — script-src 'self'; object-src 'self'
+PASS csp-no-unsafe-eval — script-src 'self'; object-src 'self'
+PASS csp-self-only-scripts — script-src 'self'; object-src 'self'
+PASS background-module-worker — {"service_worker":"background.js","type":"module"}
+PASS icon-16-exists — assets/icon-16.png
+PASS icon-32-exists — assets/icon-32.png
+PASS icon-48-exists — assets/icon-48.png
+PASS icon-128-exists — assets/icon-128.png
+PASS action-popup — popup.html
+PASS side-panel — sidepanel.html
+
+## node tools/check-schema-copy.mjs --require-reference
+
+PASS recorded-sha-matches-copy — 69ff354e6d2b791a01ca35b6380d743481393eaebaaaabadb052d7e6b07a1bf5 vs 69ff354e6d2b791a01ca35b6380d743481393eaebaaaabadb052d7e6b07a1bf5
+PASS byte-identical-to-zakruor — Zakruor\schemas\purqiek-discovery-1.schema.json
+
+## npm run license-audit
+
+> purqiek@0.1.0 license-audit
+> node tools/license-audit.mjs
+
+PASS: 152 packages, 0 disallowed
+
+## npm run secret-scan
+
+> purqiek@0.1.0 secret-scan
+> node tools/secret-scan.mjs
+
+PASS: scanned 155 files, 0 findings
+
+## npm audit --audit-level=high
+
+found 0 vulnerabilities
+
+## node tools/check-version.mjs
+
+PASS package-vs-source — 0.1.0 / 0.1.0
+PASS manifest-vs-source — 0.1.0 / 0.1.0
+PASS site-vs-source — 0.1.0 / 0.1.0
+PASS codename — Genesis
+
+## npm run package:release -- --candidate
+
+> purqiek@0.1.0 package:release
+> node tools/package-release.mjs --candidate
+
+PASS package-vs-source — 0.1.0 / 0.1.0
+PASS manifest-vs-source — 0.1.0 / 0.1.0
+PASS site-vs-source — 0.1.0 / 0.1.0
+PASS codename — Genesis
+built Purqiek 0.1.0 extension into Purqiek\dist\extension
+PASS extension-contents — 12 entries
+PASS website-contents — 6 entries
+sha256 dd18eb2e608c83b074f37069fc25b31f76092805639b1d1e497ac2f44f45b909  purqiek-extension-v0.1.0.zip (60469 bytes)
+sha256 cd091b4e3aeb07bcc5a554f32f6ccc7a0cc5800421ae6a31f4234bddb5e60aae  purqiek-website-v0.1.0.zip (7999 bytes)
+
+## node tools/chrome-acceptance.mjs
+
+install Google Chrome production build {"version":"159.0.8154.58"}
+restricted page {}
+before action {}
+multi-window isolation {}
+Chrome grant {"sameWindow":false,"active":true}
+chrome-session-SNyDec FAILED activeTab popup
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- 'http://127.0.0.1:56975/second'
+
+    at file:///Purqiek/tools/chrome-acceptance.mjs:213:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: 'http://127.0.0.1:56975/second',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## node tools/build.mjs --e2e
+
+E2E build adds loopback host permission; this manifest is not a release artifact.
+built Purqiek 0.1.0 extension into Purqiek\dist\extension-e2e
+
+## npm run e2e -- --output=test-results/rc-playwright-3
+
+> purqiek@0.1.0 e2e
+> playwright test --output=test-results/rc-playwright-3
+
+
+Running 6 tests using 1 worker
+
+(node:18064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\archive.spec.ts:14:1 › release worker migrates a populated v1 database, verifies original bytes and rejects an altered capture (1.4s)
+  ok 2 e2e\archive.spec.ts:82:1 › HTTP history, mutually exclusive scan and clear, quota rollback, restart and verified downloads (3.0s)
+  ok 3 e2e\extension.spec.ts:21:1 › release build loads in Chromium with zero host permissions and makes no network requests (3.5s)
+phase: scanned {"pageUrl":"http://127.0.0.1:4180/","pageTitle":"Purqiek E2E fixture site","scannedAt":"2026-12-12T08:54:50.011Z","resources":7,"candidates":10,"fetched":1,"addedEvents":10,"updatedEvents":0,"conflicts":0,"storedEvents":10,"warnings":["SENSITIVE_URL_NOT_FETCHED","CROSS_ORIGIN_NOT_FETCHED"]}
+phase: worker restart persisted
+phase: bundle downloaded
+phase: ics downloaded
+phase: feeds downloaded
+  ok 4 e2e\extension.spec.ts:51:1 › scan, collect, dedupe, export, survive worker and browser restart (6.6s)
+  ok 5 e2e\release-artifact.spec.ts:55:1 › release ZIPs extract with correct paths and the extension loads unpacked (1.3s)
+  ok 6 e2e\site.spec.ts:5:1 › static site renders offline with no remote requests (379ms)
+
+  6 passed (17.8s)
+
+## node tools/chrome-acceptance.mjs
+
+install Google Chrome production build {"version":"159.0.8154.58"}
+restricted page {}
+before action {}
+multi-window isolation {}
+Chrome grant {"sameWindow":false,"url":"http://127.0.0.1:55493/second","active":true}
+request from unfocused window after grant {}
+initial-scan {"status":"7 resources · 10 candidates · 10 new / 0 updated · warnings: SENSITIVE_URL_NOT_FETCHED, CROSS_ORIGIN_NOT_FETCHED","elapsedMs":432}
+repeat-scan {"status":"7 resources · 10 candidates · 0 new / 10 updated · warnings: SENSITIVE_URL_NOT_FETCHED, CROSS_ORIGIN_NOT_FETCHED","elapsedMs":438}
+changed-scan {"status":"7 resources · 10 candidates · 0 new / 10 updated · warnings: SENSITIVE_URL_NOT_FETCHED, CROSS_ORIGIN_NOT_FETCHED","elapsedMs":489}
+capture history {"events":10,"versions":3}
+browser restart {"sameId":true,"reloaded":true}
+original downloads {}
+events and exports {"resources":7,"candidates":10}
+clear isolated test data {}
+chrome-session-r9cYNv PASS
+
+## node tools/chrome-acceptance.mjs
+
+install Google Chrome production build {"version":"159.0.8154.58"}
+restricted page {}
+before action {}
+multi-window isolation {}
+Chrome grant {"sameWindow":false,"url":"http://127.0.0.1:51926/second","active":true}
+request from unfocused window after grant {}
+initial-scan {"status":"7 resources · 10 candidates · 10 new / 0 updated · warnings: SENSITIVE_URL_NOT_FETCHED, CROSS_ORIGIN_NOT_FETCHED","elapsedMs":280}
+repeat-scan {"status":"7 resources · 10 candidates · 0 new / 10 updated · warnings: SENSITIVE_URL_NOT_FETCHED, CROSS_ORIGIN_NOT_FETCHED","elapsedMs":256}
+changed-scan {"status":"7 resources · 10 candidates · 0 new / 10 updated · warnings: SENSITIVE_URL_NOT_FETCHED, CROSS_ORIGIN_NOT_FETCHED","elapsedMs":195}
+capture history {"events":10,"versions":3}
+browser restart {"sameId":true,"reloaded":true}
+original downloads {}
+events and exports {"resources":7,"candidates":10}
+clear isolated test data {}
+chrome-session-m22UaA PASS

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0
+
+Search collected events by title, UID or date and filter conflicts. Review version history, restore captures and export selected sources. Scans remain user initiated and same-origin. Raw captures may expose private data. Metadata-only bundles are the default. Upgrades cannot recover previously overwritten originals.
+
+Bounded calendar discovery and reads, resource-scoped identities, versioned IndexedDB capture, guarded raw export and verified Bundle relationships. See the [candidate migration guide](docs/engineering/candidate.md).
+
 ## 0.1.0 — Genesis (2026-12-12)
 
 First public release. Local-first calendar discovery for Chrome and Edge

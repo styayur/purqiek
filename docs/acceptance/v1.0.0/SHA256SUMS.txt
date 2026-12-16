@@ -1,0 +1,2 @@
+dd18eb2e608c83b074f37069fc25b31f76092805639b1d1e497ac2f44f45b909  purqiek-extension-v0.1.0.zip
+cd091b4e3aeb07bcc5a554f32f6ccc7a0cc5800421ae6a31f4234bddb5e60aae  purqiek-website-v0.1.0.zip

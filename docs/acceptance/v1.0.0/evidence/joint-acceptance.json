@@ -1,0 +1,146 @@
+{
+  "provenance": "Local candidate verification. No public release provenance inferred.",
+  "sdk": {
+    "version": "0.1.0",
+    "entrySha256": "ff81e8af31338c69e3706e726ea820c73e8598353b4ab751a354b85552d28cb6",
+    "installed": true
+  },
+  "cliSha256": "26aa198c335c55e9c3647a3ba5b646bd5359a28427d14d55f171e271043c38af",
+  "schemaSha256": "69ff354e6d2b791a01ca35b6380d743481393eaebaaaabadb052d7e6b07a1bf5",
+  "chrome": "159.0.8154.58",
+  "chromeReportSha256": "0b0ecf4716472b2bc6ba6092a85bb0b6a05ffbdc51fdeaef121afd9f6b231b78",
+  "recurrence": "PASS",
+  "publicRelease": "NOT_TESTED",
+  "primary": {
+    "bundleSha256": "3af266c88c0830d45fbeb29b1481df8f7cceefd86fd79c32d00c2a16400b38d5",
+    "counts": {
+      "resources": 7,
+      "eventCandidates": 10,
+      "evidence": 10,
+      "coverage": 7,
+      "originals": 2
+    },
+    "originals": [
+      {
+        "captureKind": "dom-text",
+        "sha256": "4a3ffa894a2e8ef102e73d4fa19eef20ac6b88f646dfae93a36d9fc84ab0517b",
+        "size": 150,
+        "archiveDigestVerified": true,
+        "sdkIcsRecovery": "BLOCKED",
+        "diagnostics": [
+          "PARSE_INVALID_COMPONENT"
+        ]
+      },
+      {
+        "captureKind": "http-response",
+        "sha256": "3a2280b03058b6d158a343e634e491859612ed1573d26dc0b27837a621b76c70",
+        "size": 766,
+        "archiveDigestVerified": true,
+        "sdkIcsRecovery": "EXACT",
+        "diagnostics": []
+      }
+    ],
+    "sdkDefault": "BLOCKED",
+    "cliDefaultExit": 3,
+    "authorized": "LOSSY",
+    "cliAuthorizedExit": 0,
+    "excluded": [
+      {
+        "id": "evt_0012734a51b7585221a42379ed5b6cc32bfd1dfa71f62fcd0470fc7ba828ebe8",
+        "code": "MISSING_START",
+        "reason": "Candidate has no start time."
+      },
+      {
+        "id": "evt_bab19bd9905c2a5297e168005d0d989a5e4a6f4d6d8f862fb3de25f88862658e",
+        "code": "MISSING_START",
+        "reason": "Candidate has no start time."
+      }
+    ],
+    "included": 8,
+    "comparison": {
+      "parser": "icalendar",
+      "version": "7.3.3",
+      "compared": [
+        "purqiek",
+        "sdk",
+        "cli"
+      ],
+      "events": 8,
+      "eventsWithOriginal": 5,
+      "timezones": [
+        "Custom/Office"
+      ],
+      "explicitEnds": 1,
+      "cancelled": 1,
+      "timeSemantics": [
+        "date",
+        "utc",
+        "zoned"
+      ],
+      "recurrenceIds": 0,
+      "masterWithCancelledOverride": false
+    },
+    "outputDigests": {
+      "purqiek": "6bdff384779a05966da4eb1fb6bab3d875605c5e390dc738a4c67d02907158f7",
+      "sdk": "017582874d8495e6164deb6ed23b2c9ab7798d71ad63c2517790ff8e87dd5f7a",
+      "cli": "6a5bc19778aeb9434b30dc99d13144229f5004a0fa70991a6e46520483d8f5fe"
+    }
+  },
+  "supplement": {
+    "bundleSha256": "a6d0fec39cf59f7f3614e212163e806e4156ddf92886132f0022e54ee6c198f4",
+    "counts": {
+      "resources": 2,
+      "eventCandidates": 3,
+      "evidence": 3,
+      "coverage": 2,
+      "originals": 1
+    },
+    "originals": [
+      {
+        "captureKind": "http-response",
+        "sha256": "c75db17243fe1d10942c871ff1b9373f31d59395177c9fcffb7e0304392546bf",
+        "size": 539,
+        "archiveDigestVerified": true,
+        "sdkIcsRecovery": "EXACT",
+        "diagnostics": []
+      }
+    ],
+    "sdkDefault": "BLOCKED",
+    "cliDefaultExit": 3,
+    "authorized": "LOSSY",
+    "cliAuthorizedExit": 0,
+    "excluded": [
+      {
+        "id": "evt_03017e59310dc0d7804b7f95ce2a79f13b6dda4efccd2c7b010725d78a6129de",
+        "code": "MISSING_START",
+        "reason": "Candidate has no start time."
+      }
+    ],
+    "included": 2,
+    "comparison": {
+      "parser": "icalendar",
+      "version": "7.3.3",
+      "compared": [
+        "purqiek",
+        "sdk",
+        "cli"
+      ],
+      "events": 2,
+      "eventsWithOriginal": 2,
+      "timezones": [],
+      "explicitEnds": 0,
+      "cancelled": 1,
+      "timeSemantics": [
+        "utc"
+      ],
+      "recurrenceIds": 1,
+      "masterWithCancelledOverride": true
+    },
+    "outputDigests": {
+      "purqiek": "a33a11f9d0f6288e61b4ec49ebe418fafab8b4ca6d6a1123002cc95d327bb61f",
+      "sdk": "a8edf19d6561347d7d165128dc13e95102d64556469895a245288c644ed8ddee",
+      "cli": "449293c0e8b0ade070b44b76ebffff86bbc01fdfceb918bfb1d32be867b0d3a1"
+    }
+  },
+  "localChecks": "PASS"
+}

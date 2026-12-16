@@ -1,0 +1,217 @@
+{
+  "environment": {
+    "mode": "Node and jsdom, no browser",
+    "node": "v24.24.0",
+    "esbuild": "0.28.2",
+    "jsdom": "28.1.0"
+  },
+  "revisions": {
+    "baseline": "79017ee0c637fa7a0e63859bc9bce068ca76c96d",
+    "candidate": "53af018057b188d37fbbc4dd84444b6730b93fb3"
+  },
+  "buildSha256": {
+    "baseline": "cb4e4dac6ae1985daf470856fc0f0f7c909295c98ca37b56e88086edc1840866",
+    "candidate": "05e9c186aaf35b3315954e0db08dad8372615e9d72a7e6969f2195e715c7a1f0"
+  },
+  "seed": 20261212,
+  "pairs": 5,
+  "method": [
+    "One warm-up per revision and workload. Five paired measurements with alternating order and garbage collection before each sample.",
+    "Detector measurements exclude HTML parsing. Repeated scans include merging an initially empty collection. Bundle timing includes projection and JSON serialization of identical prebuilt input.",
+    "CPU is Node process user plus system time. Heap delta is heapUsed immediately after minus before the operation, including its retained result. No peak measurement.",
+    "Short samples can have a zero CPU delta at the platform timer resolution. Heap deltas depend on V8 garbage collection during each run.",
+    "Both runs receive identical input. The candidate also retains JSON-LD descriptions, sanitizes metadata and computes SHA-256 identities.",
+    "Synthetic data only. The oversized JSON case measures rejection and has different outputs by design. No network reads, browser action grant or IndexedDB persistence measured."
+  ],
+  "largeDOM": {
+    "htmlBytes": 393960,
+    "elements": 24123,
+    "repetitions": 1,
+    "inputSha256": "2363195be810686e1bc84227e14754f2a04b0a1f9bf583ea26ccadcf2a996b35",
+    "baseline": {
+      "medianWallMs": 97.01,
+      "maxWallMs": 106.21,
+      "medianCpuMs": 109,
+      "medianHeapDeltaBytes": 28700192,
+      "output": {
+        "resources": 1,
+        "candidates": 120,
+        "partial": false,
+        "warnings": []
+      }
+    },
+    "candidate": {
+      "medianWallMs": 89.12,
+      "maxWallMs": 98.84,
+      "medianCpuMs": 141,
+      "medianHeapDeltaBytes": 26856048,
+      "output": {
+        "resources": 1,
+        "candidates": 120,
+        "partial": false,
+        "warnings": []
+      }
+    },
+    "candidateMinusBaselineMs": -7.89
+  },
+  "largeJSON": {
+    "htmlBytes": 468746,
+    "elements": 4,
+    "repetitions": 1,
+    "inputSha256": "856db69f2149f421b1c9df82b5dc78de7534381235e9180246ac4da3222381b9",
+    "baseline": {
+      "medianWallMs": 2.53,
+      "maxWallMs": 5.12,
+      "medianCpuMs": 0,
+      "medianHeapDeltaBytes": 2083896,
+      "output": {
+        "resources": 1,
+        "candidates": 400,
+        "partial": false,
+        "warnings": []
+      }
+    },
+    "candidate": {
+      "medianWallMs": 22.24,
+      "maxWallMs": 26.85,
+      "medianCpuMs": 78,
+      "medianHeapDeltaBytes": 24134344,
+      "output": {
+        "resources": 1,
+        "candidates": 400,
+        "partial": false,
+        "warnings": []
+      }
+    },
+    "candidateMinusBaselineMs": 19.71
+  },
+  "overBudgetJSON": {
+    "htmlBytes": 524333,
+    "elements": 4,
+    "repetitions": 1,
+    "inputSha256": "fa4ec27576faa1e589ef546a17047a393719122ef58e494f5762130f25e4adf1",
+    "baseline": {
+      "medianWallMs": 2.12,
+      "maxWallMs": 2.59,
+      "medianCpuMs": 0,
+      "medianHeapDeltaBytes": 2098968,
+      "output": {
+        "resources": 1,
+        "candidates": 400,
+        "partial": false,
+        "warnings": []
+      }
+    },
+    "candidate": {
+      "medianWallMs": 0.7,
+      "maxWallMs": 0.95,
+      "medianCpuMs": 0,
+      "medianHeapDeltaBytes": 102280,
+      "output": {
+        "resources": 1,
+        "candidates": 0,
+        "partial": true,
+        "warnings": [
+          "JSON_LD_LIMIT",
+          "JSON_LD_INCOMPLETE",
+          "SCAN_PARTIAL"
+        ]
+      }
+    },
+    "candidateMinusBaselineMs": -1.42
+  },
+  "manyLinks": {
+    "htmlBytes": 203890,
+    "elements": 5003,
+    "repetitions": 1,
+    "inputSha256": "7e9507b260697f5342827af45e950295f49b0cf2c9d2473179f150b17fab961c",
+    "baseline": {
+      "medianWallMs": 21.69,
+      "maxWallMs": 27.18,
+      "medianCpuMs": 94,
+      "medianHeapDeltaBytes": 12443472,
+      "output": {
+        "resources": 200,
+        "candidates": 200,
+        "partial": true,
+        "warnings": []
+      }
+    },
+    "candidate": {
+      "medianWallMs": 27.43,
+      "maxWallMs": 33.46,
+      "medianCpuMs": 31,
+      "medianHeapDeltaBytes": 20558088,
+      "output": {
+        "resources": 200,
+        "candidates": 200,
+        "partial": true,
+        "warnings": [
+          "SCAN_PARTIAL"
+        ]
+      }
+    },
+    "candidateMinusBaselineMs": 5.74
+  },
+  "repeatedScans": {
+    "htmlBytes": 468746,
+    "elements": 4,
+    "repetitions": 6,
+    "inputSha256": "856db69f2149f421b1c9df82b5dc78de7534381235e9180246ac4da3222381b9",
+    "baseline": {
+      "medianWallMs": 19.62,
+      "maxWallMs": 24.65,
+      "medianCpuMs": 16,
+      "medianHeapDeltaBytes": 15360648,
+      "output": {
+        "resources": 1,
+        "candidates": 400,
+        "partial": false,
+        "warnings": [],
+        "storedEvents": 400
+      }
+    },
+    "candidate": {
+      "medianWallMs": 228.51,
+      "maxWallMs": 236.1,
+      "medianCpuMs": 313,
+      "medianHeapDeltaBytes": 5268576,
+      "output": {
+        "resources": 1,
+        "candidates": 400,
+        "partial": false,
+        "warnings": [],
+        "storedEvents": 400
+      }
+    },
+    "candidateMinusBaselineMs": 208.89
+  },
+  "largeBundle": {
+    "inputSha256": "e9350c0282e789dd110a9fe2246ec27d5314728057abf7f27f7734d361dbb8b0",
+    "baseline": {
+      "medianWallMs": 147.88,
+      "maxWallMs": 149.65,
+      "medianCpuMs": 203,
+      "medianHeapDeltaBytes": 8161360,
+      "output": {
+        "resources": 24,
+        "candidates": 5760,
+        "bytes": 4698169,
+        "sha256": "689fdb20624d71f969e776e77d8626eda3b4749b6f9d71de991ee3cd3adbc4b1"
+      }
+    },
+    "candidate": {
+      "medianWallMs": 98.74,
+      "maxWallMs": 111.76,
+      "medianCpuMs": 141,
+      "medianHeapDeltaBytes": 49164552,
+      "output": {
+        "resources": 24,
+        "candidates": 5760,
+        "bytes": 4698169,
+        "sha256": "689fdb20624d71f969e776e77d8626eda3b4749b6f9d71de991ee3cd3adbc4b1"
+      }
+    },
+    "candidateMinusBaselineMs": -49.14
+  }
+}
