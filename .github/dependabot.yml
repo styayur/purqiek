@@ -7,3 +7,7 @@ updates:
       cronjob: "0 9 1,15 * *"
       timezone: Asia/Singapore
     open-pull-requests-limit: 3
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action/*"
