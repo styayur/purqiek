@@ -72,6 +72,17 @@ describe("bounded calendar reads", () => {
     expect(denied.request).not.toHaveBeenCalled();
   });
 
+  it("blocks cross-origin targets and records the final URL", async () => {
+    const none = stub([bytes]);
+    await expect(fetchCalendar("https://other.org/feed.ics", page, { remaining: MAX_SCAN_BYTES, attempts: 0 }))
+      .rejects.toThrow("CROSS_ORIGIN_NOT_FETCHED");
+    expect(none.request).not.toHaveBeenCalled();
+
+    stub([bytes]);
+    const read = await fetchCalendar(url, page, { remaining: MAX_SCAN_BYTES, attempts: 0 });
+    expect(read.meta.finalUrl).toBe(url);
+  });
+
   it("refuses opaque redirects and opaque responses without reading a body", async () => {
     const redirect = new Response(null, { status: 302 });
     Object.defineProperty(redirect, "type", { value: "opaqueredirect" });

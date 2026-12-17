@@ -29,5 +29,5 @@ export function coversOrigin(pattern: string, url: string): boolean {
 /** The pattern must be a single exact HTTP(S) origin with a path wildcard. */
 export function isValidOriginPattern(pattern: string): boolean {
   if (!/^https?:\/\/[^/]+\/\*$/.test(pattern)) return false;
-  return originOf(pattern.slice(0, -2)) !== null;
+  return !pattern.slice(0, -2).includes("*") && grantPattern(pattern.slice(0, -2)) === pattern;
 }

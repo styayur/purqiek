@@ -215,8 +215,12 @@ async function handleGrantOrigin(pattern: string): Promise<GrantResult> {
 }
 
 async function handleRevokeOrigin(pattern: string): Promise<RevokeResult> {
-  await chrome.permissions.remove({ origins: [pattern] }).catch(() => undefined);
   await removeGrant(pattern.slice(0, -2));
+  try {
+    await chrome.permissions.remove({ origins: [pattern] });
+  } catch {
+    throw new UserError("Local grant removed. Check this site's access in the browser extension settings.");
+  }
   return { revoked: true };
 }
 

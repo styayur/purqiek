@@ -16,7 +16,7 @@ test("static site renders offline with no remote requests", async ({ page }) => 
   const indexUrl = onlineBase ?? pathToFileURL(resolve(import.meta.dirname, "../site/index.html")).href;
   await page.goto(indexUrl);
   await expect(page).toHaveTitle(/Purqiek/);
-  await expect(page.locator("html")).toHaveAttribute("data-version", "0.1.0");
+  await expect(page.locator("html")).toHaveAttribute("data-version", "1.0.0");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Calendar discovery");
   await expect(page.getByText("No analytics, no remote fonts, no third-party scripts on this site.")).toBeVisible();
 

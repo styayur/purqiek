@@ -38,7 +38,7 @@ describe("buildDiscoveryBundle", () => {
     expect(validate.errors ?? []).toEqual([]);
     expect(ok).toBe(true);
     expect(bundle.schema).toBe("purqiek-discovery/1");
-    expect(bundle.generator).toEqual({ name: "purqiek", version: "0.1.0" });
+    expect(bundle.generator).toEqual({ name: "purqiek", version: "1.0.0" });
     expect(bundle.eventCandidates).toHaveLength(9);
     expect(bundle.resources).toHaveLength(8);
     expect(bundle.evidence).toHaveLength(9);

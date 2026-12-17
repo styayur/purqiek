@@ -24,6 +24,7 @@ check(
   permissions.join(","),
 );
 check("no-host-permissions", (manifest.host_permissions ?? []).length === 0, JSON.stringify(manifest.host_permissions ?? []));
+check("no-optional-api-permissions", !manifest.optional_permissions, "no optional API permissions");
 const optional = manifest.optional_host_permissions ?? [];
 check(
   "optional-host-permissions-schema-origins",

@@ -43,13 +43,13 @@ export function candidateFingerprint(candidate: CandidateRecord): string {
   ]));
 }
 
-export function eventIdentityKey(candidate: CandidateRecord, resource?: ResourceRecord): string {
+export function eventIdentityKey(candidate: CandidateRecord, resource?: ResourceRecord, fingerprint?: string): string {
   const scope = resource ? "res_" + resourceIdentityKey(resource) : candidate.resourceId;
   const identity = candidate.uid === "[redacted]" || !candidate.uid && candidate.warnings.some((warning) => warning.startsWith("redacted-"))
     ? ["redacted", candidate.id]
     : candidate.uid?.trim()
     ? ["uid", candidate.uid, candidate.recurrenceId]
-    : ["body", candidateFingerprint(candidate)];
+    : ["body", fingerprint ?? candidateFingerprint(candidate)];
   return digestId(JSON.stringify([scope, ...identity]));
 }
 
@@ -130,13 +130,13 @@ export function mergeScan(input: ScanPayload, previous: StoredCollection, now: s
     }
     seen.add(candidate.id);
     const mapped = { ...candidate, resourceId };
-    let group = eventIdentityKey(mapped);
+    const fingerprint = candidateFingerprint(candidate);
+    let group = eventIdentityKey(mapped, undefined, fingerprint);
     if (!candidate.uid) {
       const occurrence = occurrences.get(group) ?? 0;
       occurrences.set(group, occurrence + 1);
       if (occurrence) group = digestId(JSON.stringify([group, occurrence]));
     }
-    const fingerprint = candidateFingerprint(candidate);
     const first = events.get(group);
     const key = !first || first.fingerprint === fingerprint ? group : `${group}#${fingerprint}`;
     const existing = events.get(key);

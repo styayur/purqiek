@@ -491,6 +491,13 @@ async function render(): Promise<void> {
     originalByResource.set(version.resourceId, group);
   }
   if (statusMessage && activeTab !== "exports") nodes.push(notice(statusMessage.text, statusMessage.error ? "bad" : undefined));
+  if (activeTab === "resources") {
+    for (const grant of grants) {
+      const button = element("button", { text: "Revoke access to " + grant.origin, attrs: { type: "button" } });
+      button.addEventListener("click", () => void revokeAccess(grant.origin + "/*"));
+      nodes.push(button);
+    }
+  }
   if (resources.length === 0 && events.length === 0) {
     nodes.push(empty("Nothing collected yet. Open a public page with an event listing and use “Scan this page”."));
   } else if (activeTab === "resources") {
@@ -517,7 +524,24 @@ async function render(): Promise<void> {
   } else if (activeTab === "events") {
     const conflicts = events.filter((event) => event.conflict).length;
     nodes.push(notice(`${events.length} event candidates.${conflicts > 0 ? ` ${conflicts} preserved conflict versions.` : ""} Times are shown exactly as found; nothing is normalized to UTC.`));
-    nodes.push(table(["Event", "Start", "Status", "Source"], eventRows(events)));
+    const search = element("input", { attrs: { type: "search", placeholder: "Title, UID or date", "aria-label": "Find events" } });
+    const conflictsOnly = element("input", { attrs: { type: "checkbox" } });
+    const count = element("span", { className: "muted" });
+    const results = element("div");
+    const more = element("button", { text: "Show more" });
+    let limit = 40;
+    function update(): void {
+      const query = search.value.trim().toLowerCase();
+      const matches = events.filter(event => (!conflictsOnly.checked || event.conflict) &&
+        (!query || [event.title, event.uid, event.start?.value].some(value => value?.toLowerCase().includes(query))));
+      count.textContent = Math.min(matches.length, limit) + " of " + matches.length + " events";
+      results.replaceChildren(matches.length ? table(["Event", "Start", "Status", "Source"], eventRows(matches.slice(0, limit))) : empty("No matching events"));
+      more.hidden = matches.length <= limit;
+    }
+    more.addEventListener("click", () => { limit += 40; update(); });
+    for (const field of [search, conflictsOnly]) field.addEventListener("input", () => { limit = 40; update(); });
+    nodes.push(element("div", { className: "event-search" }, [search, element("label", {}, [conflictsOnly, document.createTextNode(" Conflicts only")]), count]), results, more);
+    update();
   } else {
     nodes.push(exportView(resources, events));
   }

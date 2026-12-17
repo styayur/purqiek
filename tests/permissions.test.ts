@@ -26,6 +26,8 @@ describe("origin permission helpers", () => {
     expect(isValidOriginPattern("https://user@events.example.com/*")).toBe(false);
     expect(isValidOriginPattern("https://events.example.com/path/*")).toBe(false);
     expect(isValidOriginPattern("https://events.example.com/**")).toBe(false);
-    expect(isValidOriginPattern("<all_urls>")).toBe(false);
+    for (const pattern of ["<all_urls>", "https://*/*", "https://*.example.org/*", "https://host?x/*", "https://host#fragment/*"]) {
+      expect(isValidOriginPattern(pattern)).toBe(false);
+    }
   });
 });
