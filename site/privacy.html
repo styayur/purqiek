@@ -47,9 +47,11 @@
       <p>The development build retains versions locally until cleared. Default bundles omit raw bytes. An explicitly exported response body or DOM text snapshot may include credentials and private event content. Clearing local storage leaves downloaded copies on disk.</p>
       <h2>Network access</h2>
       <p>
-        The extension has no host permissions. When a page links to a same-origin HTTP(S) calendar file, Purqiek
-        may fetch that file after you press Scan, so it can record the original bytes and parse events. Cross-origin
-        files and <code>webcal://</code> links are never fetched. URLs that appear to contain credentials or
+        The extension starts without host access. When a page links to a same-origin HTTP(S) calendar file, Purqiek
+        may fetch that file after you press Scan, so it can record the original bytes and parse events. A cross-origin link stays unread
+        until you explicitly grant optional host access and request its calendar. The extension checks
+        both the stored origin and the browser permission, omits credentials and refuses redirects.
+        Revoke access under Resources. Archived copies remain until deleted. <code>webcal://</code> links are never fetched. URLs that appear to contain credentials or
         sensitive query parameters are stored in redacted form and are never fetched.
       </p>
 

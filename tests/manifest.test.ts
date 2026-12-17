@@ -29,7 +29,7 @@ describe("manifest invariants", () => {
   it("requests only the five user-facing permissions and no hosts", () => {
     expect(manifest.permissions.sort()).toEqual(["activeTab", "scripting", "sidePanel", "storage"]);
     expect(manifest.host_permissions ?? []).toEqual([]);
-    expect(manifest.optional_host_permissions).toBeUndefined();
+    expect(manifest.optional_host_permissions).toEqual(["http://*/*", "https://*/*"]);
     expect(JSON.stringify(manifest)).not.toContain("<all_urls>");
     expect(manifest.web_accessible_resources).toBeUndefined();
     expect(manifest.externally_connectable).toBeUndefined();

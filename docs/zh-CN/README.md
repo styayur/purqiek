@@ -41,7 +41,7 @@ host permissions 为空。
 4. 打开 `chrome://extensions` 或 `edge://extensions`，启用开发者模式，
    选择“加载已解压的扩展程序”，指向解压目录。
 
-发布版不包含 host permissions，扩展只在你主动调用时读取当前页面。
+发布版没有必需的主机权限。扫描只读取当前页面及同源日历。跨源日历需在资源页主动授权后读取，可随时撤销，已归档的副本会保留。
 
 ## 使用
 
@@ -72,7 +72,7 @@ host permissions 为空。
 
 - 无账户、OAuth、遥测、分析、远程代码或第三方脚本。
 - 不申请 `all_urls`、历史记录、Cookie、webRequest 或 downloads 权限。
-- 只获取同源 HTTP(S) 日历文件；每次扫描最多 5 个，单文件上限 5 MB，超时 15 秒。
+- 扫描时只获取同源 HTTP(S) 日历文件；每次扫描最多 5 个，单文件上限 5 MB，超时 15 秒。
 - 疑似包含凭据的 URL 会脱敏保存，且永不获取。
 - **Clear collection** 会删除 IndexedDB 中的资源、事件与原始文件。
 

@@ -1,4 +1,5 @@
 import type { DetectionMethod, RestoreRecord } from "./types.js";
+import { isValidOriginPattern } from "./permissions.js";
 
 export interface ScanSummary {
   pageUrl: string;
@@ -33,6 +34,14 @@ export interface FetchResourceResult {
   sha256?: string;
   size?: number;
   finalUrl?: string;
+}
+
+export interface GrantResult {
+  granted: boolean;
+}
+
+export interface RevokeResult {
+  revoked: boolean;
 }
 
 export interface WebcalOpenResult {
@@ -79,6 +88,8 @@ export type ExtensionRequest =
   | { type: "fetch-resource"; resourceId: string }
   | { type: "open-webcal"; resourceId: string }
   | { type: "restore-version"; resourceId: string; versionId: string }
+  | { type: "grant-origin"; pattern: string }
+  | { type: "revoke-origin"; pattern: string }
   | { type: "delete-resources"; resourceIds: string[] }
   | { type: "storage-usage" }
   | { type: "cleanup-orphans" }
@@ -156,6 +167,10 @@ export function permittedRequest(
     return count === 2 && "resourceIds" in message && Array.isArray(message.resourceIds) &&
       message.resourceIds.length > 0 && message.resourceIds.length <= 200 &&
       message.resourceIds.every((id) => typeof id === "string" && /^res_[a-f\d]{64}$/.test(id));
+  }
+  if (message.type === "grant-origin" || message.type === "revoke-origin") {
+    return count === 2 && "pattern" in message && typeof message.pattern === "string" &&
+      isValidOriginPattern(message.pattern);
   }
   return count === 1 && (message.type === "export-events" || message.type === "export-feeds" || message.type === "storage-usage" || message.type === "cleanup-orphans" || message.type === "clear");
 }

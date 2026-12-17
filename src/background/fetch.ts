@@ -73,10 +73,15 @@ async function readBody(response: Response, budget: FetchBudget): Promise<Uint8A
   return bytes.slice(0, size);
 }
 
-export async function fetchCalendar(url: string, pageUrl: string, budget: FetchBudget) {
-  const skip = skipFetch(url, pageUrl, budget);
+export async function fetchCalendar(url: string, pageUrl: string, budget: FetchBudget, originAllowed?: (target: URL) => Promise<boolean>) {
+  const skip = precheckFetch(url, budget);
   if (skip) throw new FetchError(skip);
   const target = new URL(url);
+  if (!URL.canParse(pageUrl)) throw new FetchError("CROSS_ORIGIN_NOT_FETCHED");
+  if (target.origin !== new URL(pageUrl).origin) {
+    if (!originAllowed) throw new FetchError("CROSS_ORIGIN_NOT_FETCHED");
+    if (!(await originAllowed(target))) throw new FetchError("CROSS_ORIGIN_NOT_GRANTED");
+  }
   budget.attempts++;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);

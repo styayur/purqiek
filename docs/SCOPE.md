@@ -78,7 +78,7 @@ with a reason.
 | Timeout | 15 s |
 | Body check | Must contain `BEGIN:VCALENDAR` to replace a link with events |
 
-`webcal://` and cross-origin resources remain link-only with diagnostic codes.
+Scans leave cross-origin resources unread. A manual fetch requires an explicit origin grant.
 
 ## Exports
 
@@ -95,5 +95,5 @@ with a reason.
 - Background or cross-tab scanning; history, cookies, or webRequest access.
 - Recurrence expansion; recurrence data is not turned into occurrences.
 - Time-zone inference for floating or unknown values.
-- Cross-origin and `webcal://` fetching.
+- Automatic cross-origin fetching and all `webcal://` fetching.
 - OCR, LLM extraction, remote code, or server-side processing.

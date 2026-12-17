@@ -1,5 +1,5 @@
 import type { CandidateRecord, OriginalVersion, ResourceRecord, ScanPayload } from "../shared/types.js";
-import { permittedRequest, type ArchiveOutcomeResult, type ArchiveStatsResult, type ExtensionRequest, type ExtensionResponse, type FetchResourceResult, type FilePayload, type RestoreResult, type WebcalOpenResult } from "../shared/messages.js";
+import { permittedRequest, type ArchiveOutcomeResult, type ArchiveStatsResult, type ExtensionRequest, type ExtensionResponse, type FetchResourceResult, type FilePayload, type GrantResult, type RestoreResult, type RevokeResult, type WebcalOpenResult } from "../shared/messages.js";
 import type { DetectContext, DetectionResult } from "../detectors/detect.js";
 import { parseIcsEvents } from "../detectors/embedded-ical.js";
 import { idFactory } from "../detectors/ids.js";
@@ -12,8 +12,8 @@ import { sanitizeMetadata } from "../shared/url.js";
 import { grantPattern } from "../shared/permissions.js";
 import {
   archiveStats, cleanupOrphans, clearAll, collectionSummary, commitFetch, commitScan, deleteResources,
-  loadCollection, loadResource, loadSnapshot, loadVersion, recordFetchFailure, recordWebcalOpen,
-  restoreVersion,
+  loadCollection, loadGrant, loadResource, loadSnapshot, loadVersion, recordFetchFailure, recordWebcalOpen,
+  removeGrant, restoreVersion, setGrant,
 } from "../storage/db.js";
 import { DETECTOR_NAME, VERSION } from "../shared/version.js";
 import { fetchCalendar, FetchError, isRetryable, MAX_SCAN_BYTES, skipFetch } from "./fetch.js";
@@ -166,6 +166,16 @@ async function handleExport(message: Extract<ExtensionRequest, { type: `export-$
   return downloadText(buildFeedList(collection.resources).text, prefix + "feeds.txt", "text/plain");
 }
 
+async function originGranted(target: URL): Promise<boolean> {
+  const record = await loadGrant(target.origin);
+  if (!record) return false;
+  try {
+    return await chrome.permissions.contains({ origins: [`${target.origin}/*`] });
+  } catch {
+    return false;
+  }
+}
+
 async function handleFetchResource(resourceId: string): Promise<FetchResourceResult> {
   const resource = await loadResource(resourceId);
   if (!resource || !resource.sourceUrl || resource.sensitiveUrl) {
@@ -175,7 +185,7 @@ async function handleFetchResource(resourceId: string): Promise<FetchResourceRes
   const now = new Date().toISOString();
   const budget = { attempts: 0, remaining: MAX_SCAN_BYTES };
   try {
-    const { bytes, meta } = await fetchCalendar(resource.sourceUrl, resource.pageUrl, budget);
+    const { bytes, meta } = await fetchCalendar(resource.sourceUrl, resource.pageUrl, budget, originGranted);
     const original = { ...(await capture(resource.id, bytes, "http-response", now)), source: meta.finalUrl };
     return await commitFetch(resource, original, meta, now);
   } catch (error) {
@@ -188,6 +198,30 @@ async function handleFetchResource(resourceId: string): Promise<FetchResourceRes
     }
     throw error;
   }
+}
+
+async function handleGrantOrigin(pattern: string): Promise<GrantResult> {
+  const origin = pattern.slice(0, -2);
+  try {
+    if (!(await chrome.permissions.contains({ origins: [pattern] }))) {
+      throw new UserError("Access to this origin was not granted.");
+    }
+  } catch (error) {
+    if (error instanceof UserError) throw error;
+    throw new UserError("Permission check failed. Grant access from the collection view and try again.");
+  }
+  await setGrant({ origin, grantedAt: new Date().toISOString() });
+  return { granted: true };
+}
+
+async function handleRevokeOrigin(pattern: string): Promise<RevokeResult> {
+  await removeGrant(pattern.slice(0, -2));
+  try {
+    await chrome.permissions.remove({ origins: [pattern] });
+  } catch {
+    throw new UserError("Local grant removed. Check this site's access in the browser extension settings.");
+  }
+  return { revoked: true };
 }
 
 async function handleOpenWebcal(resourceId: string): Promise<WebcalOpenResult> {
@@ -232,6 +266,8 @@ async function handleRequest(message: ExtensionRequest, windowId?: number) {
   if (message.type === "delete-resources") return handleDeleteResources(message.resourceIds);
   if (message.type === "storage-usage") return handleStorageUsage();
   if (message.type === "cleanup-orphans") return handleCleanupOrphans();
+  if (message.type === "grant-origin") return handleGrantOrigin(message.pattern);
+  if (message.type === "revoke-origin") return handleRevokeOrigin(message.pattern);
   if (message.type !== "scan" && message.type !== "clear") return handleExport(message);
   if (writing) throw new UserError("A scan or clear is in progress. Try again after it finishes.");
   writing = true;

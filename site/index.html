@@ -77,7 +77,7 @@
         </ol>
         <p>
           The extension requests only <code>activeTab</code>, <code>scripting</code>, <code>storage</code>, and
-          <code>sidePanel</code>. It has no host permissions, so it cannot read sites until you invoke it on a tab.
+          <code>sidePanel</code>. It starts without host permissions, so it cannot read sites until you invoke it on a tab.
         </p>
       </section>
 
@@ -112,7 +112,7 @@
         <h2>Known limits in v1.0.0</h2>
         <ul class="limits">
           <li>Only the active tab is scanned, and only after an explicit action.</li>
-          <li>Only same-origin HTTP(S) calendar files are fetched. Cross-origin links and <code>webcal://</code> links remain link-only.</li>
+          <li>Scans fetch only same-origin HTTP(S) calendar files. Use Grant access for a cross-origin file and revoke access under Resources. <code>webcal://</code> links remain link-only.</li>
           <li>URLs that look like they carry credentials are never fetched; they are stored redacted.</li>
           <li>Floating and zoned times are not converted to UTC. Exports keep the stated time kind.</li>
           <li>Recurrence is preserved as text. Purqiek does not expand recurrence rules into individual occurrences.</li>

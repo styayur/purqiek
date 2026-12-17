@@ -10,7 +10,7 @@ device, and exports a reviewed discovery bundle.
 
 Purqiek has no account, no server, no telemetry, and no background scanning. It
 requests `activeTab`, `scripting`, `storage`, and `sidePanel` only. The shipped
-manifest has zero host permissions.
+manifest has zero required host permissions.
 
 ## Using version 1
 
@@ -32,7 +32,7 @@ Search collected events by title, UID or date and filter conflicts. Review versi
 | Sensitive URL detection, redaction, and fetch refusal | Implemented |
 | Exports: Discovery Bundle, events ICS, feed list, original file | Implemented |
 | Popup, side panel, static product site | Implemented |
-| Cross-origin ICS fetch, `webcal://` fetch | Not implemented (links remain link-only) |
+| Cross-origin ICS fetch | Manual only, after explicit permission for the selected host. Revoke access in the collection. `webcal://` remains link-only |
 | Recurrence expansion | Out of scope; recurrence text is not expanded into occurrences |
 | CalDAV, OAuth, accounts, cloud sync, store listing | Out of scope |
 | Chrome Web Store / Edge Add-ons distribution | Not available; unpacked release ZIP only |
@@ -117,13 +117,13 @@ pass `--require-reference` (as CI and release checks do) to make that a failure.
   behavior, exports, schema validation, URL sanitization, manifest invariants,
   and the static site.
 - 4 Playwright tests run in real Chromium: one exercises the release build with
-  zero host permissions and asserts zero network requests; one runs the full
+  zero required host permissions and asserts zero network requests; one runs the full
   scan → fetch → store → export → restart pipeline; one extracts the release
   ZIPs and loads the extracted extension unpacked; one renders the site offline.
 - The full-pipeline test uses `dist/extension-e2e`, which adds only
   `host_permissions: ["http://127.0.0.1/*"]` so automation can exercise the same
   injection and fetch code. **This build is not a release artifact.** The
-  release manifest is separately tested to have zero host permissions.
+  release manifest is separately tested to have zero required host permissions.
 - The joint interchange test feeds a bundle produced by the real Purqiek export
   path into Zakruor and then an independent iCalendar parser. Hand-written ideal
   JSON is not used as the sole evidence.
@@ -131,7 +131,7 @@ pass `--require-reference` (as CI and release checks do) to make that a failure.
 ## Limitations
 
 Purqiek is not a calendar client. It does not subscribe, sync, expand
-recurrence, or guess missing time zones. Cross-origin and `webcal://` resources
+recurrence, or guess missing time zones. During scans, cross-origin and `webcal://` resources
 stay link-only. See [docs/SCOPE.md](docs/SCOPE.md) for the full matrix.
 
 ## License

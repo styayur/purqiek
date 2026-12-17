@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Allow user-initiated cross-origin HTTP(S) calendar retrieval after an optional host grant. Scans still skip cross-origin links. Revoking access preserves local copies.
+
 ## 1.0.0
 
 Search collected events by title, UID or date and filter conflicts. Review version history, restore captures and export selected sources. Scans remain user initiated and same-origin. Raw captures may expose private data. Metadata-only bundles are the default. Upgrades cannot recover previously overwritten originals.

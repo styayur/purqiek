@@ -14,7 +14,7 @@ const listen = (server: Server) => new Promise<number>((done) => server.listen(0
   done(address.port);
 }));
 
-test("cross-origin links stay unread and a complex recurrence flows through the bundle", async () => {
+test("cross-origin links stay unread until granted and a complex recurrence flows through the bundle", async () => {
   const complex = readFileSync(resolve(process.cwd(), "fixtures/ics/rc2-complex.ics"));
   const plain = readFileSync(resolve(process.cwd(), "fixtures/ics/rc2-plain.ics"));
 
@@ -78,11 +78,30 @@ test("cross-origin links stay unread and a complex recurrence flows through the 
     expect(fetched.ok).toBe(false);
     expect(requests).toBe(0);
 
+    const grant = await sendMessage<{ ok: boolean; data?: { granted: boolean }; error?: string }>(driver, {
+      type: "grant-origin", pattern: `http://127.0.0.1:${crossPort}/*`,
+    });
+    if (!grant.ok) throw new Error(grant.error);
+    expect(grant.data).toEqual({ granted: true });
+
+    const permitted = await sendMessage<{ ok: boolean; data?: { fetched: boolean; sha256?: string; size?: number }; error?: string }>(driver, {
+      type: "fetch-resource", resourceId: cross!.id,
+    });
+    if (!permitted.ok) throw new Error(permitted.error);
+    expect(permitted.data).toMatchObject({ fetched: true, sha256: digest(plain), size: plain.length });
+
+    expect(requests).toBe(1);
+    await driver.locator("#tab-resources").click();
+    await driver.getByRole("button", { name: "Revoke access to http://127.0.0.1:" + crossPort }).click();
+    await expect(driver.getByText(/Origin access revoked|Local grant removed/)).toBeVisible();
+    const denied = await sendMessage<{ ok: boolean }>(driver, {type: "fetch-resource", resourceId: cross!.id});
+    expect(denied.ok).toBe(false);
+    expect(requests).toBe(1);
     const captured = await bundleOf(driver, true);
     expect(captured.resources).toHaveLength(2);
     expect(captured.eventCandidates.filter((candidate) => candidate.start)).toHaveLength(2);
-    expect(captured.originals).toHaveLength(1);
-    expect(captured.originals.map((original) => original.sha256).sort()).toEqual([digest(complex)].sort());
+    expect(captured.originals).toHaveLength(2);
+    expect(captured.originals.map((original) => original.sha256).sort()).toEqual([digest(complex), digest(plain)].sort());
     expect(captured.originals.every((original) => original.captureKind === "http-response")).toBe(true);
     const rules = captured.eventCandidates
       .filter((candidate) => candidate.start)
