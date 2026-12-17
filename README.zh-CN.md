@@ -23,8 +23,8 @@
 ## 权限与隐私
 
 - 无账户、后台扫描、遥测或远程脚本。安装时无需授予站点权限。
-- 扫描仅自动获取同源 HTTP(S) 日历，每次最多 5 个，大小上限 5 MB，超时 15 秒。
+- 扫描仅自动获取同源 HTTP(S) 日历，每次最多 5 个，单个上限 5 MiB，总计 10 MiB，每次请求超时 15 秒。
 - 跨源获取需手动授权所选站点，可在集合中撤销。`webcal://` 仅保留链接。
 - 疑似含凭据的网址会脱敏且不获取。使用 **Clear collection** 删除本地资源、事件及原始文件。
 
-[工程说明](docs/engineering/candidate.md) · [能力范围](docs/SCOPE.md) · [隐私说明](site/privacy.html) · [安全](SECURITY.md) · [Apache-2.0](LICENSE)
+[工程说明](docs/engineering/candidate.md) · [历史范围（v0.1.0）](docs/SCOPE.md) · [隐私说明](site/privacy.html) · [安全](SECURITY.md) · [Apache-2.0](LICENSE)

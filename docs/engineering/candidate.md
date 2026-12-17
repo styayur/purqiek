@@ -2,7 +2,7 @@
 
 ## Architecture, permissions and API
 
-Only an explicit command from the popup or side panel initiates a scan. Read [capture and archive details](archive.md) and [the request definitions](../../src/shared/messages.ts). Injection targets the active document. The worker accepts the defined extension contexts and validates message shapes. The manifest keeps activeTab, scripting, storage and sidePanel, no host permissions and a self-only script policy. No background scans, remote scripts, telemetry, accounts, sync or backend are involved.
+Only an explicit command from the popup or side panel initiates a scan. Read [capture and archive details](archive.md) and [the request definitions](../../src/shared/messages.ts). Injection targets the active document. The worker accepts the defined extension contexts and validates message shapes. The manifest keeps activeTab, scripting, storage and sidePanel, no required host permissions, optional HTTP(S) site access and a self-only script policy. No background scans, remote scripts, telemetry, accounts, sync or backend are involved.
 
 | Entry point | Contract |
 | --- | --- |
@@ -17,7 +17,7 @@ Only an explicit command from the popup or side panel initiates a scan. Read [ca
 
 The JSON-LD scan does local traversal, with no remote context resolution. It bounds per-script bytes to 512 KiB, cumulative bytes to 1 MiB, depth to 20 and nodes to 10,000. The elapsed time budget is cooperative. DOM matching is a subset and CSS evidence can become stale after page mutation. At most 200 resources and 500 candidates are collected. Embedded text capture is bounded to 2 MiB per block and 8 MiB in aggregate. Calendar event extraction has a separate 100-event cap per file. A successful download can still have partial coverage.
 
-Only same-origin HTTP(S) text/calendar responses are read. Five attempts, 5 MiB per file, 10 MiB aggregate, 15 seconds per request. Credentials are omitted, redirects refused and cross-origin or webcal links remain unread. Purqiek never expands recurrence. A restricted RRULE grammar and matching VTIMEZONE observances can be projected. Unsupported rules, uncertain timezones, unsafe dates, conflicting UID pairs and unsupported fields require reviewing the exclusions. Floating times remain wall times. Calendar snapshots and ordinary metadata may contain personal information. URL heuristics cannot identify every possible secret.
+Automatic scans read only same-origin HTTP(S) text/calendar responses. Five attempts, 5 MiB per file, 10 MiB aggregate, 15 seconds per request. Credentials are omitted and redirects refused. A separate manual request can fetch a cross-origin calendar with an explicit site grant. Webcal links remain unread. Purqiek never expands recurrence. A restricted RRULE grammar and matching VTIMEZONE observances can be projected. Unsupported rules, uncertain timezones, unsafe dates, conflicting UID pairs and unsupported fields require reviewing the exclusions. Floating times remain wall times. Calendar snapshots and ordinary metadata may contain personal information. URL heuristics cannot identify every possible secret.
 
 ## Migration and retention
 

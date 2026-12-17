@@ -63,7 +63,7 @@ CI. The two projects remain separate repositories with separate releases.
 - No accounts, OAuth, telemetry, analytics, remote code, or third-party scripts.
 - No `all_urls`, history, cookies, webRequest, or downloads permissions.
 - Automatic fetching covers same-origin HTTP(S) calendars, at most 5 per scan,
-  with a 5 MB cap and a 15 s timeout.
+  with a 5 MiB per-file limit, 10 MiB total and a 15 s timeout per request.
 - For a cross-origin calendar, request access manually for the selected host. Revoke access in the collection. `webcal://` stays link-only.
 - Credential-looking URLs are stored redacted and are never fetched.
 - **Clear collection** deletes resources, events, and originals from IndexedDB.
@@ -95,7 +95,7 @@ pass `--require-reference` (as CI and release checks do) to make that a failure.
 
 Purqiek is not a calendar client. It does not subscribe, sync, expand
 recurrence, or guess missing time zones. During scans, cross-origin and `webcal://` resources
-stay link-only. See [docs/SCOPE.md](docs/SCOPE.md) for the full matrix.
+stay link-only. See [docs/SCOPE.md](docs/SCOPE.md) for the historical v0.1.0 matrix.
 
 ## License
 
