@@ -65,3 +65,10 @@ test loads that directory.
 - TypeScript strict, ESM, no Node-only APIs in `src/`.
 - Prefer small pure functions; avoid speculative abstractions.
 - Comments only for non-obvious constraints; no change-log comments.
+
+## Documentation
+
+Update the existing guide first. Keep commands, release limits and safety notes
+consistent across English and Chinese READMEs. Check examples against the code
+and published artifacts. Link to canonical architecture and release records.
+Keep work logs, agent handoffs and historical checklists out of the README.
