@@ -53,6 +53,12 @@ jobs:
       - run: npm run license-audit
       - run: npm run secret-scan
 
+      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          directory: release
+          inputs: |
+            package-lock.json
+            LICENSE
       - name: Upload verified release inputs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -64,12 +70,36 @@ jobs:
             release/SHA256SUMS.txt
             CHANGELOG.md
 
-  publish:
+  provenance:
     needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: candidate
+          directory: release
+          checksums: SHA256SUMS.txt
+          workflow: release.yml
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: release/*
+          create-storage-record: false
+
+  publish:
+    needs: [build, provenance]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+      attestations: read
     steps:
       - name: Download same-run release inputs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -85,6 +115,14 @@ jobs:
           test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF" --jq .sha)" = "$SOURCE_SHA"
           cd release
           sha256sum --check --strict SHA256SUMS.txt
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: preflight
+          directory: release
+          checksums: SHA256SUMS.txt
+          workflow: release.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -97,3 +135,11 @@ jobs:
             --verify-tag \
             --title "Purqiek 1.0.0 — Stable" \
             --notes-file CHANGELOG.md
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: published
+          directory: release
+          checksums: SHA256SUMS.txt
+          workflow: release.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
