@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # originally v5, v6.0.0
       - name: Link the staged site to this source revision
-        uses: styayur/portfolio-governance/actions/pages@7ee9c3edb9829c1c8d81e135580f819583f7d179
+        uses: styayur/pfgav/actions/pages@7ee9c3edb9829c1c8d81e135580f819583f7d179
         with:
           directory: site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # originally v3, v5.0.0
