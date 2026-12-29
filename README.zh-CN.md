@@ -1,6 +1,6 @@
 # purqiek
 
-在 Chrome 或 Edge 中主动扫描当前网页，收集日历链接、内嵌日历和结构化活动。数据保存在本机，可审阅后导出。
+在 Chrome 或 Edge 中打开网页，手动扫描日历链接、内嵌日历和活动。在侧栏核对结果，选出需要的条目保存在本机，再导出收藏。
 
 [下载 v1.0.0](https://github.com/styayur/purqiek/releases/tag/v1.0.0) · [网站](https://styayur.github.io/purqiek/) · [English](README.md)
 
