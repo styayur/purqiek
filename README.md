@@ -2,11 +2,9 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-A local-first browser extension that discovers calendar links, embedded events,
-and structured event data on the page you choose, keeps a collection on your
-device, and exports a reviewed discovery bundle.
+Open a page in Chrome or Edge and ask Purqiek to look for calendar links, embedded calendars and events. Review the results in the side panel, save the entries you want on this device and export the collection.
 
-**v1.0.0 · Stable** · Apache-2.0 · Site: https://styayur.github.io/purqiek/
+**v1.0.0 · Stable** · Apache-2.0 · [Download the extension](https://github.com/styayur/purqiek/releases/tag/v1.0.0) · [Website](https://styayur.github.io/purqiek/)
 
 Purqiek has no account, no server, no telemetry, and no background scanning. It
 uses `activeTab`, `scripting`, `storage` and `sidePanel`. The shipped
