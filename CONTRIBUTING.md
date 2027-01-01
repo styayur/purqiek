@@ -5,18 +5,15 @@ security and honesty constraints are welcome.
 
 ## Setup
 
+Use Node.js 20.19 or later. Install Chromium before running the browser tests.
+
 ```bash
 npm ci
+npx playwright install chromium
 npm run typecheck
 npm test
 node tools/build.mjs --e2e
 npm run e2e
-```
-
-Node 20.19 or newer is required. Playwright needs its Chromium build:
-
-```bash
-npx playwright install chromium
 ```
 
 ## Before opening a pull request
@@ -28,6 +25,7 @@ npm run typecheck
 npm test
 npm run validate:manifest
 npm run build
+node tools/build.mjs --e2e
 npm run e2e
 npm run license-audit
 npm run secret-scan
@@ -39,10 +37,10 @@ mark an unexecuted check as passing.
 
 ## Rules
 
-- Keep the release manifest at zero host permissions and the four documented
+- Keep the release manifest at zero required host permissions and the four documented
   permissions.
 - Do not add background scanning, history, cookies, `all_urls`, or downloads.
-- Do not fetch cross-origin or `webcal://` resources.
+- Keep automatic fetches same-origin. Require explicit permission for a selected host before a manual cross-origin fetch. Keep `webcal://` links unfetched.
 - Do not convert floating or zoned times to UTC, and do not synthesize events
   without evidence.
 - Do not overwrite conflicting events; add variants.
