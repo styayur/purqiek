@@ -2,15 +2,15 @@
 
 ## Storage and migration decision
 
-IndexedDB database `purqiek` version 2 has stores for resources, events, version metadata, bytes, scan metadata and unlinked legacy events. An original version is keyed by SHA-256 of its resource ID, capture kind and content digest. Two observations with identical bytes reuse the version, retain the earliest known capture time and update last seen. The resource points at its most recently observed successful capture, even if the source reverted to an earlier version. Older captures remain downloadable until the user clears the collection or the browser removes site data.
+The v1.0.0 ZIP and current source both use version 3 of the `purqiek` IndexedDB database. Version 2 introduced separate stores for version metadata, bytes and unlinked legacy events alongside resources, events and scan metadata. Version 3 adds `grants` and `restores`. The presence of the grants store alone does not enable cross-origin requests. An original version is keyed by SHA-256 of its resource ID, capture kind and content digest. Two observations with identical bytes reuse the version, retain the earliest known capture time and update last seen. A successful capture updates the current version, even if the source has reverted to an earlier version. **Restore as current** moves the pointer to a saved version and records the change. Deleting a resource also deletes its saved versions.
 
 The version change transaction migrates the version 1 resources, events, original rows and last scan. A unique legacy reference is remapped across resources, coverage, evidence, candidates and captures. If a reference is missing or ambiguous, the panel reports the unlinked events and offers unlinked bytes separately. These records stay outside normal exports. A legacy DOM capture may have been trimmed by the old detector. Its archived bytes and digest remain unchanged. A legacy capture time can be unknown. Version 1 had no history to recover after an overwrite.
 
-Close old collection views if the browser blocks the upgrade. Retry opening the extension. A failed upgrade rolls back in IndexedDB. A successful upgrade requires a version 2 reader. Reinstalling older software can make a collection inaccessible. Save any required versions before removing the extension.
+Close old collection views if the browser blocks the upgrade. Retry opening the extension. A failed upgrade rolls back in IndexedDB. After upgrade, use a reader that supports database version 3. Reinstalling older software can make a collection inaccessible. Save any required versions before removing the extension.
 
 ## Request boundaries and permissions
 
-The release manifest uses activeTab, scripting, storage and sidePanel. Host permissions are empty. Open the extension action on the active HTTP(S) tab and choose **Scan this page**. The worker checks the sender ID and exact extension page URL, refuses extra fields, and accepts the following requests from the top frame.
+The release manifest uses activeTab, scripting, storage and sidePanel. It requests no host permissions at install time. The v1.0.0 ZIP has no optional host permissions. The development build declares optional HTTP(S) access and requests permission for one origin at a time. Open the extension action on the active HTTP(S) tab and choose **Scan this page**. The worker checks the sender ID and exact extension page URL, refuses extra fields, and accepts the following requests from the top frame.
 
 | Message | Popup | Side panel | Result |
 | --- | --- | --- | --- |
@@ -19,7 +19,13 @@ The release manifest uses activeTab, scripting, storage and sidePanel. Host perm
 | `export-bundle` | No | Yes | Discovery v1 JSON with no bytes unless `includeOriginals` is true |
 | `export-events`, `export-feeds` | No | Yes | Reviewed derived files |
 | `export-original` | No | Yes | Verified bytes for the selected `versionId` after `confirmed` is true |
-| `clear` | No | Yes | All stores cleared together after the panel prompt |
+| `fetch-resource` | No | Yes | Request a calendar by resource ID within the applicable access rules |
+| `open-webcal` | No | Yes | Record the action when the user opens a webcal link through the system |
+| `restore-version` | No | Yes | Mark a saved version as current and log the change |
+| `delete-resources` | No | Yes | Delete the selected resources and their associated records |
+| `storage-usage`, `cleanup-orphans` | No | Yes | Inspect storage or remove orphan records |
+| `grant-origin`, `revoke-origin` | No | Yes | Development build only. Record or revoke access to one origin |
+| `clear` | No | Yes | Clear all local stores after the panel prompt. Browser site permissions are managed separately |
 
 The worker rejects overlapping scan and clear operations. A read transaction sees a consistent committed snapshot. A scan writes only changed resources and events, captures, version pointers and summary in one strict read-write transaction. Quota failures and aborted writes leave the preceding collection intact. The panel reads version metadata without loading every archived byte. Larger collections still cost more to render and scan because the metadata is materialized in memory.
 
@@ -31,7 +37,7 @@ The storage layer maps incoming IDs to persistent IDs. A UID and recurrence ID i
 
 ## Collection limits and safety
 
-* Only same-origin HTTP(S) calendar links are eligible. Credentials, sensitive URLs, redirects and referrers are disabled. Cross-origin and webcal links stay discoverable. Skips and failures receive diagnostic codes. The fetched count covers completed reads.
+* Scans fetch only same-origin HTTP(S) calendar links. This is also the limit for manual reads in the v1.0.0 ZIP. In the development build, a manual cross-origin request needs both a recorded grant and live browser permission. Revoke access in **Resources** before clearing the collection, or check the browser’s site access settings afterward. Credentials, sensitive URLs, redirects and referrers are disabled. Cross-origin and webcal links stay discoverable. Skips and failures receive diagnostic codes. The fetched count covers completed reads.
 * A scan attempts at most five reads with a 15 second timeout per request. Each response is limited to 5 MiB and the aggregate response budget is 10 MiB. A declared size that exceeds either limit stops the read before consumption. Stream chunks count against the budget even on failure. The reader cancels at the first excess chunk. Browser buffering and a final oversized chunk are outside the extension's control.
 * A successful capture requires a matching final URL, a successful HTTP response, text/calendar media type, UTF-8 decoding and an outer VCALENDAR envelope. Event parsing has separate limits. An empty or partial parse reduces coverage. A response can remain recoverable as bytes even when no events were parsed.
 * DOM snapshots use a separate 10 MiB archive budget and the schema's 6,000,000 byte ceiling per capture. A bundle may contain at most 100 current captures totaling 16 MiB. Download payloads are limited to 32 MiB before transport encoding. Use individual downloads when the current selection exceeds the bundle limit.
@@ -46,6 +52,6 @@ Discovery v1 remains byte-identical to the normative schema. The optional candid
 
 ## Reproduction
 
-Build both targets before running Playwright. Run `npm run typecheck`, `npm test`, `node tools/build.mjs`, `node tools/build.mjs --e2e`, then `npm run e2e`. The archive spec loads a populated version 1 database under the release manifest. The separate loopback build exercises worker reads, transaction rollback, changed originals, restart and actual downloads.
+Follow the [build and test sequence](../../README.md#development) to prepare both builds and the ZIPs before running Playwright. The archive spec loads a populated version 1 database under the release manifest. The separate loopback build exercises worker reads, transaction rollback, changed originals, restart and actual downloads.
 
 Run `node tools/benchmark-archive.mjs` to measure an isolated Playwright Chromium profile. It scans one loopback response through 128 revisions and an unchanged repeat, checks each stored digest against Node SHA-256, verifies the latest exported bytes and clears the profile. The JSON on stdout reports timings, approximate browser CPU, origin storage and panel heap samples. These measurements exclude a real Chrome action grant. The benchmark and its loopback build are for verification only.

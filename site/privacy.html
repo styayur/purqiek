@@ -44,14 +44,14 @@
       </ul>
 
       <h2>Originals and sharing</h2>
-      <p>The development build retains versions locally until cleared. Default bundles omit raw bytes. An explicitly exported response body or DOM text snapshot may include credentials and private event content. Clearing local storage leaves downloaded copies on disk.</p>
+      <p>Saved versions stay in your browser until you delete the resource, clear the collection or lose the stored data. Default bundles omit raw bytes. An explicitly exported response body or DOM text snapshot may include credentials and private event content. Clearing local storage leaves downloaded copies on disk.</p>
       <h2>Network access</h2>
       <p>
         The extension starts without host access. When a page links to a same-origin HTTP(S) calendar file, Purqiek
-        may fetch that file after you press Scan, so it can record the original bytes and parse events. A cross-origin link stays unread
-        until you explicitly grant optional host access and request its calendar. The extension checks
-        both the stored origin and the browser permission, omits credentials and refuses redirects.
-        Revoke access under Resources. Archived copies remain until deleted. <code>webcal://</code> links are never fetched. URLs that appear to contain credentials or
+        may fetch that file after you press Scan, so it can record the original bytes and parse events. The calendar host receives the request.
+        Purqiek omits credentials and referrers and refuses redirects. The v1.0.0 ZIP has no optional host permissions
+        and leaves cross-origin links unread. Purqiek never fetches <code>webcal://</code> links.
+        Choosing <strong>Open in calendar app</strong> passes the link to your system. URLs that appear to contain credentials or
         sensitive query parameters are stored in redacted form and are never fetched.
       </p>
 
@@ -82,8 +82,8 @@
 
       <h2>Contact</h2>
       <p>
-        Report privacy issues through
-        <a href="https://github.com/styayur/purqiek/issues">GitHub issues</a>.
+        Follow the <a href="https://github.com/styayur/purqiek/blob/main/SECURITY.md">security reporting guide</a>.
+        Keep private calendar data, sensitive links and exploit details out of public issues.
       </p>
     </main>
 

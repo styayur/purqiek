@@ -78,7 +78,7 @@ with a reason.
 | Timeout | 15 s |
 | Body check | Must contain `BEGIN:VCALENDAR` to replace a link with events |
 
-Scans leave cross-origin resources unread. A manual fetch requires an explicit origin grant.
+In v0.1.0, cross-origin and `webcal://` resources remain links. This version has no manual grant option.
 
 ## Exports
 
