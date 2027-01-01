@@ -1,13 +1,13 @@
 # Candidate architecture
 
-The worker validates sender context, reads bounded response streams and commits resource links and capture versions in one IndexedDB transaction. See [current API and data flow](docs/engineering/candidate.md). The following sections document Genesis.
+The worker validates sender context, reads bounded response streams and commits resource links and capture versions in one IndexedDB transaction. See [current API and data flow](docs/engineering/candidate.md). The [archive guide](docs/engineering/archive.md) covers the current database and the differences between v1.0.0 and source builds. The following sections document Genesis (v0.1.0).
 
 # Architecture
 
 Purqiek is a Manifest V3 extension with three runtime contexts: an injected
 detector in the page's isolated world, a service worker, and extension pages
 (popup and side panel). Data flows in one direction: page → worker → IndexedDB
-→ side panel → user-initiated file downloads. Nothing leaves the device.
+→ side panel → user-initiated file downloads. The collection stays on the device. Fetching a linked calendar sends a request to the page’s server.
 
 ## Contexts
 
@@ -127,4 +127,4 @@ grant `activeTab`. Full-pipeline E2E therefore uses `dist/extension-e2e`, whose
 manifest adds only `host_permissions: ["http://127.0.0.1/*"]` for the local
 fixture origin. This is a test artifact, is never packaged, and is disclosed in
 the acceptance record. The release build is tested separately for zero host
-permissions and zero network requests.
+permissions and no network requests while idle.

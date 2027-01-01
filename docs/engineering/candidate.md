@@ -2,6 +2,8 @@
 
 ## Architecture, permissions and API
 
+This guide describes the development branch. For the published v1.0.0 ZIP, see the [installation guide](../../README.md#install). That ZIP has no optional host access or cross-origin fetch control.
+
 Only an explicit command from the popup or side panel initiates a scan. Read [capture and archive details](archive.md) and [the request definitions](../../src/shared/messages.ts). Injection targets the active document. The worker accepts the defined extension contexts and validates message shapes. The manifest keeps activeTab, scripting, storage and sidePanel, no required host permissions, optional HTTP(S) site access and a self-only script policy. No background scans, remote scripts, telemetry, accounts, sync or backend are involved.
 
 | Entry point | Contract |
@@ -29,7 +31,7 @@ Run `npm run typecheck`, `npm test`, `npm run validate:manifest`, `npm run check
 
 ## Testing and release
 
-Use the committed npm lock with `npm ci`. Run strict checks, the Vitest corpus, builds, license audit, secret scan, npm audit and Playwright on the candidate commit. Pin checks to that commit. Package to a fresh directory with `npm run package:release -- --candidate` and verify each digest in `release/candidate/SHA256SUMS.txt`. Keep existing releases intact. The candidate still uses the source version 0.1.0. Never distribute it as the public Genesis or as a stable release.
+Use the committed npm lock with `npm ci`. Run strict checks, the Vitest corpus, builds, license audit, secret scan, npm audit and Playwright on the candidate commit. Pin checks to that commit. Package to a fresh directory with `npm run package:release -- --candidate` and verify each digest in `release/candidate/SHA256SUMS.txt`. Keep existing releases intact. Source builds still report 1.0.0, even with changes made after the release. Keep these artifacts separate from the published ZIPs. Check the release digest before using a ZIP as evidence of shipped behavior.
 
 Review open alerts, archive paths, dependency changes and both sets of acceptance evidence. Resolve any P0/P1 and blocked gates before merging or tagging. After review, coordinate the version, changelog, release asset names and tag workflow. Run the full checks on final main, then tag Zakruor first. Verify its public SDK, CLI and web downloads in a clean environment. Pin the verified published contract for Purqiek, repeat the extension and browser gates, and verify both public ZIP files after publication. Re-run the joint import from freshly downloaded artifacts. Never replace an existing tag or asset.
 

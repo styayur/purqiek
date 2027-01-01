@@ -32,13 +32,17 @@ Purqiek runs against untrusted page content. The main risks are:
   active tab. There is no background or cross-tab scanning.
 - **Fetch policy.** Automatic scans fetch only same-origin HTTP(S) calendars, up to
   5 files per scan, 5 MiB per file and 10 MiB total, with a 15 s timeout per
-  request. To fetch a cross-origin calendar manually, grant access to its host.
-  Revoke access in the collection. `webcal://` links are never fetched.
+  request. The v1.0.0 ZIP also limits manual fetches to the same origin.
+  Only the development build can request optional access for a selected origin.
+  A manual cross-origin fetch requires both a local grant and browser permission.
+  Revoke access in **Resources** before clearing the collection. Check site access
+  in the browser if you have already cleared it. Purqiek never fetches `webcal://` links.
 - **URL sanitization.** Credentials and credential-like query parameters are
-  redacted before storage, display, and export. Sensitive URLs are never
+  redacted in metadata before storage, display, and export. Raw captures remain
+  unredacted. URL checks can miss unfamiliar credentials. Flagged URLs are never
   fetched, with `SENSITIVE_URL_NOT_FETCHED` recorded.
-- **Parsing limits.** 2 MB embedded calendar cap, 100 events per embedded
-  calendar, 200 resources and 500 candidates per scan, JSON-LD depth 8.
+- **Parsing limits.** 2 MiB per embedded calendar and 8 MiB in total, 100 events per
+  calendar, 200 resources and 500 candidates per scan, JSON-LD depth 20.
 - **Data at rest.** Collections live in IndexedDB on the device. Clearing the
   collection deletes resources, events, and originals.
 - **Integrity.** Fetched originals are hashed with SHA-256. Release assets are
