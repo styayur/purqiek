@@ -21,7 +21,7 @@ jobs:
           ref: b5be674e2fe5d04b558fa064a80244689e7a62ea
           path: .zakruor
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # originally v4, v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # originally v4, v7.2.0
         with:
           node-version: 22
           cache: npm
