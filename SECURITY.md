@@ -23,16 +23,17 @@ Purqiek runs against untrusted page content. The main risks are:
 ## Controls
 
 - **Least privilege.** The release manifest requests `activeTab`, `scripting`,
-  `storage`, and `sidePanel`, with no host permissions, no `web_accessible_
-  resources`, and no `externally_connectable`. There is no `downloads` or
+  `storage`, and `sidePanel`, with no required host permissions, no `web_accessible_resources`,
+  and no `externally_connectable`. There is no `downloads` or
   `webRequest` permission.
 - **No remote code.** Extension pages use `script-src 'self'`; no external
   scripts, fonts, or styles are loaded. This site is static HTML/CSS.
 - **Explicit action.** Detection runs only after the user invokes Purqiek on the
   active tab. There is no background or cross-tab scanning.
-- **Fetch policy.** Only same-origin HTTP(S) calendar files are fetched; at most
-  5 per scan, 5 MB per file, 15 s timeout. `webcal://` and cross-origin URLs are
-  never fetched.
+- **Fetch policy.** Automatic scans fetch only same-origin HTTP(S) calendars, up to
+  5 files per scan, 5 MiB per file and 10 MiB total, with a 15 s timeout per
+  request. To fetch a cross-origin calendar manually, grant access to its host.
+  Revoke access in the collection. `webcal://` links are never fetched.
 - **URL sanitization.** Credentials and credential-like query parameters are
   redacted before storage, display, and export. Sensitive URLs are never
   fetched, with `SENSITIVE_URL_NOT_FETCHED` recorded.
@@ -42,8 +43,9 @@ Purqiek runs against untrusted page content. The main risks are:
   collection deletes resources, events, and originals.
 - **Integrity.** Fetched originals are hashed with SHA-256. Release assets are
   published with `SHA256SUMS.txt`; CI runs license, secret, and manifest gates.
-- **Schema validation.** Discovery Bundles are validated with Ajv 2020-12 and
-  formats before download.
+- **Schema validation.** Tests use Ajv 2020-12 with format checks to validate
+  sample Discovery Bundles. Exports default to metadata only. Review raw
+  captures before including them, as they may contain private information.
 
 ## Out of scope
 
