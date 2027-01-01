@@ -29,7 +29,7 @@ async function refresh(): Promise<void> {
     const response = await send<CollectionSummary>({ type: "get-collection" });
     if (response.ok) renderCounts(response.data);
   } catch {
-    setStatus("Collection is unavailable until the extension service worker wakes up.", true);
+    setStatus("Could not load the collection. Reopen the popup and try again.", true);
   }
 }
 
